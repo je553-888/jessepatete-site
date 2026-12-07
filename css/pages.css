@@ -92,3 +92,59 @@
   .about__photo { position: static; }
   .prose { font-size: 16px; }
 }
+
+/* Thesis: a log of committee updates */
+.thesis {
+  display: grid;
+  gap: clamp(16px, 2.5vw, 32px);
+  justify-items: start;
+}
+.thesis .window { width: min(100%, 900px); }
+.tfig {
+  display: block;
+  margin: 0 0 1em;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  padding: 6px;
+}
+.tfig img { display: block; width: 100%; height: auto; }
+.tfig:hover, .tfig:focus-visible { background: var(--ink); }
+.tfig--wide { max-width: 640px; }
+.tgallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 1em;
+}
+.tgallery--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tgallery .tfig { margin: 0; aspect-ratio: 1; }
+.tgallery .tfig img { height: 100%; object-fit: cover; }
+.tgallery--2 .tfig { aspect-ratio: auto; }
+.tgallery--2 .tfig img { height: auto; }
+
+.proposal {
+  margin: 0 0 1em;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.proposal summary {
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+.proposal summary:hover { background: var(--ink); color: var(--paper); }
+.proposal[open] summary { border-bottom: 1px solid var(--ink); }
+.proposal h3 {
+  margin: 16px 16px 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.proposal p { margin: 0 16px 1em; }
+
+@media (max-width: 700px) {
+  .tgallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
