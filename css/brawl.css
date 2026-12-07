@@ -1,0 +1,16 @@
+/* BRAWL piece (traced from Jesse's graffiti photo) as a faint background
+   on the About and Contact pages, matching the home-page letter blocks */
+.brawl-bg {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: min(110vw, 1600px);
+  transform: translate(-50%, -50%) rotate(-8deg);
+  opacity: 0.38;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .brawl-bg { width: 190vw; transform: translate(-50%, -50%) rotate(-12deg); opacity: 0.32; }
+}
