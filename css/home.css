@@ -86,15 +86,28 @@
 }
 
 /* ---------- 3. Living flame + collage drift ---------- */
-.wordmark img {
-  filter: url(#flame-wobble) drop-shadow(0 0 0 rgba(255, 120, 20, 0));
-  animation: flame-glow 2.6s ease-in-out infinite alternate;
+/* The lettering keeps a gentle wobble (SVG filter, animated slowly in the page).
+   The glow is a separate blurred copy that only fades and breathes,
+   which browsers can animate smoothly. */
+.wordmark { position: relative; isolation: isolate; }
+.wordmark img { filter: url(#flame-wobble); }
+.wordmark .wordmark__glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  z-index: -1;
+  filter: blur(18px) saturate(1.6) brightness(1.25);
+  opacity: 0.25;
+  transform: scale(1.01);
+  animation: flame-glow 4.8s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+  pointer-events: none;
 }
 @keyframes flame-glow {
-  0%   { filter: url(#flame-wobble) brightness(1)    saturate(1)    drop-shadow(0 0 6px rgba(255, 110, 20, 0.25)); }
-  35%  { filter: url(#flame-wobble) brightness(1.12) saturate(1.15) drop-shadow(0 0 18px rgba(255, 140, 30, 0.45)); }
-  60%  { filter: url(#flame-wobble) brightness(0.96) saturate(1.05) drop-shadow(0 0 10px rgba(255, 90, 10, 0.3)); }
-  100% { filter: url(#flame-wobble) brightness(1.08) saturate(1.2)  drop-shadow(0 0 22px rgba(255, 160, 40, 0.5)); }
+  from { opacity: 0.22; transform: scale(1.005); }
+  to   { opacity: 0.7;  transform: scale(1.03); }
 }
 
 .screen > .screen__bg {
@@ -111,7 +124,7 @@
 
 /* ---------- Motion off ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .screen__dots, .screen__dots--b, .wordmark img, .screen > .screen__bg { animation: none; }
+  .screen__dots, .screen__dots--b, .wordmark .wordmark__glow, .screen > .screen__bg { animation: none; }
   .wordmark img { filter: none; }
   .screen__wash, .screen__ghost { transition: none; }
 }
