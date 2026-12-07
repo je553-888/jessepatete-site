@@ -6,12 +6,27 @@
   <title>Jesse Patete | Printmaking, Photography &amp; Studio Art</title>
   <meta name="description" content="Jesse Patete — printmaking, photography, sculpture and video.">
   <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/home.css?v=1">
 </head>
 <body class="home">
   <div class="screen">
     <!-- Background: collage from the original site header (temporary CDN copy) -->
     <div class="screen__bg" aria-hidden="true"></div>
+    <div class="screen__dots" aria-hidden="true"></div>
+    <div class="screen__dots screen__dots--b" aria-hidden="true"></div>
+    <div class="screen__wash" aria-hidden="true"></div>
+    <p class="screen__ghost" aria-hidden="true"></p>
     <div class="screen__grid" aria-hidden="true"></div>
+
+    <!-- Flame wobble filter for the lettering -->
+    <svg class="fx-defs" aria-hidden="true" focusable="false">
+      <filter id="flame-wobble" x="-5%" y="-10%" width="110%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.045" numOctaves="2" seed="3" result="noise">
+          <animate attributeName="baseFrequency" dur="6s" values="0.012 0.045;0.016 0.06;0.012 0.045" repeatCount="indefinite"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </svg>
 
     <header class="topbar">
       <p class="status status--welcome">welcome, visitor</p>
@@ -35,13 +50,15 @@
     </h1>
 
     <nav class="mainnav" aria-label="Main">
-      <a href="/work">Work</a>
-      <a href="/thesis">Thesis</a>
-      <a href="/about">About</a>
-      <a href="/contact">Contact</a>
+      <a href="/work" data-tint="work">Work</a>
+      <a href="/thesis" data-tint="thesis">Thesis</a>
+      <a href="/about" data-tint="about">About</a>
+      <a href="/contact" data-tint="contact">Contact</a>
     </nav>
 
-    <p class="status status--version">jessepatete.com // studio art // ver. 0.1</p>
+    <p class="status status--version">jessepatete.com // studio art // ver. 0.5</p>
   </div>
+
+  <script src="js/home.js?v=1"></script>
 </body>
 </html>
