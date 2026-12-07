@@ -187,10 +187,13 @@ a { color: inherit; }
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto auto;
   gap: var(--pad);
   padding: var(--pad);
 }
+/* Inner pages stack top to bottom; ignore the home screen's named areas */
+.frame > * { grid-area: auto; }
 
 /* Softer background so artwork reads clearly */
 .screen__bg--soft {
