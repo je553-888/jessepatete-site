@@ -12,7 +12,10 @@
 
   // Images are stored by id; build their addresses here
   var CDN = "https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/";
-  function thumbUrl(v) { return v.thumb || (CDN + v.id + "_rw_600." + v.ext + "?h=" + v.th); }
+  function thumbUrl(v) {
+    if (v.yt) return "https://i.ytimg.com/vi/" + v.yt + "/hqdefault.jpg";
+    return v.thumb || (CDN + v.id + "_rw_600." + v.ext + "?h=" + v.th);
+  }
   function fullUrl(v) { return v.full || (CDN + v.id + "_rw_" + v.fs + "." + v.ext + "?h=" + v.fh); }
 
   var grid = document.querySelector("[data-grid]");
@@ -25,6 +28,8 @@
     info: panel.querySelector("[data-info]"),
     title: panel.querySelector("[data-title]"),
     size: panel.querySelector("[data-size]"),
+    sizeRow: panel.querySelector("[data-size]") && panel.querySelector("[data-size]").parentNode,
+    stage: panel.querySelector(".viewer__stage"),
     year: panel.querySelector("[data-year]"),
     medium: panel.querySelector("[data-medium-out]"),
     viewsRow: panel.querySelector("[data-views-row]"),
@@ -70,15 +75,37 @@
 
     el.empty.hidden = true;
     el.info.hidden = false;
-    el.img.hidden = false;
-    el.img.src = fullUrl(shot);
-    el.img.width = shot.w;
-    el.img.height = shot.h;
-    el.img.alt = work.title + (work.views.length > 1 ? ", view " + (view + 1) : "");
-    el.open.href = fullUrl(shot);
+
+    // Remove any video player from a previous selection
+    var oldFrame = el.stage.querySelector("iframe");
+    if (oldFrame) oldFrame.remove();
+
+    if (shot.yt) {
+      // Video: embed the YouTube player in the stage
+      el.img.hidden = true;
+      el.img.removeAttribute("src");
+      var f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + shot.yt + "?rel=0";
+      f.title = work.title;
+      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      el.stage.appendChild(f);
+      el.open.href = "https://www.youtube.com/watch?v=" + shot.yt;
+      el.open.textContent = "Watch on YouTube ↗";
+    } else {
+      el.img.hidden = false;
+      el.img.src = fullUrl(shot);
+      el.img.width = shot.w;
+      el.img.height = shot.h;
+      el.img.alt = work.title + (work.views.length > 1 ? ", view " + (view + 1) : "");
+      el.open.href = fullUrl(shot);
+      el.open.textContent = "Open full size ↗";
+    }
 
     el.title.textContent = work.title;
-    el.size.textContent = work.size ? work.size + " in" : "—";
+    el.size.textContent = work.size ? work.size + " in" : "";
+    el.sizeRow.hidden = !work.size;
     el.year.textContent = work.year || "—";
     el.medium.textContent = work.medium || medium || "—";
 

@@ -138,3 +138,16 @@
   .cell { padding: 4px; }
   .pagebar__count { margin-left: 0; width: 100%; }
 }
+
+/* Video player inside the stage */
+.viewer__stage iframe {
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  border: 0;
+}
+/* Long titles (e.g. the Sisyphus video) wrap at a smaller size */
+.viewer__info dd[data-title] { overflow-wrap: anywhere; }
+.page--video .viewer__info dd[data-title] { font-size: 16px; line-height: 1.25; }
+.page--video .cell img { object-fit: cover; }
