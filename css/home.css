@@ -25,7 +25,7 @@
   transition: opacity 0.45s ease, background-color 0.45s ease;
   pointer-events: none;
 }
-.screen[data-tint] .screen__wash { opacity: 0.55; }
+.screen[data-tint] .screen__wash { opacity: 0.75; }
 .screen[data-tint="work"]    { --tint: var(--cyanotype); }
 .screen[data-tint="thesis"]  { --tint: var(--turmeric); }
 .screen[data-tint="about"]   { --tint: var(--gum); }
@@ -64,19 +64,19 @@
   inset: -10%;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.16;
+  opacity: 0.1;
   background-image: radial-gradient(circle, var(--ink) 34%, transparent 36%);
   background-size: 16px 16px;
   animation: dots-drift 38s linear infinite;
 }
 /* A second, slightly rotated screen of dots makes the moiré shimmer */
 .screen__dots--b {
-  opacity: 0.12;
+  opacity: 0.07;
   background-size: 17px 17px;
   transform: rotate(7deg);
   animation: dots-breathe 14s ease-in-out infinite alternate, dots-drift-b 52s linear infinite;
 }
-.screen[data-tint] .screen__dots { opacity: 0.22; }
+.screen[data-tint] .screen__dots { opacity: 0.18; }
 
 @keyframes dots-drift   { to { background-position: 160px 96px; } }
 @keyframes dots-drift-b { to { background-position: -170px 120px; } }
