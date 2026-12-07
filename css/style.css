@@ -57,7 +57,7 @@ a { color: inherit; }
   z-index: -2;
   background:
     linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)),
-    url("https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/4d3f9d71-3881-41df-9cfc-6bdaead38cf5_rwc_0x779x1251x796x4096.png?h=d543a83fc2f86d7574a33e8287895621")
+    url("/images/4d3f9d71-3881-41df-9cfc-6bdaead38cf5_rwc_0x779x1251x796x4096.webp")
     center / cover no-repeat;
 }
 
