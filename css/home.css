@@ -2,7 +2,7 @@
    Home screen motion
    1. Hover colour wash (print-process colours)
    2. Drifting halftone dots (moiré)
-   3. Living flame lettering + slow collage drift
+   3. Slow collage drift
    Everything stops for visitors who turn motion off.
    ========================================================== */
 
@@ -85,30 +85,8 @@
   to   { transform: rotate(4deg) scale(1.12); }
 }
 
-/* ---------- 3. Living flame + collage drift ---------- */
-/* The lettering keeps a gentle wobble (SVG filter, animated slowly in the page).
-   The glow is a separate blurred copy that only fades and breathes,
-   which browsers can animate smoothly. */
-.wordmark { position: relative; isolation: isolate; }
-.wordmark img { filter: url(#flame-wobble); }
-.wordmark .wordmark__glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: auto;
-  z-index: -1;
-  filter: blur(18px) saturate(1.6) brightness(1.25);
-  opacity: 0.25;
-  transform: scale(1.01);
-  animation: flame-glow 4.8s ease-in-out infinite alternate;
-  will-change: opacity, transform;
-  pointer-events: none;
-}
-@keyframes flame-glow {
-  from { opacity: 0.22; transform: scale(1.005); }
-  to   { opacity: 0.7;  transform: scale(1.03); }
-}
+/* ---------- 3. Collage drift ---------- */
+/* The name stays still: no wobble, no glow. */
 
 .screen > .screen__bg {
   animation: collage-drift 60s ease-in-out infinite alternate;
@@ -119,13 +97,10 @@
   to   { transform: scale(1.14) translate(-2%, -1.5%); }
 }
 
-/* The SVG that holds the flame filter takes no space */
-.fx-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* ---------- Motion off ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .screen__dots, .screen__dots--b, .wordmark .wordmark__glow, .screen > .screen__bg { animation: none; }
-  .wordmark img { filter: none; }
+  .screen__dots, .screen__dots--b, .screen > .screen__bg { animation: none; }
   .screen__wash, .screen__ghost { transition: none; }
 }
 
