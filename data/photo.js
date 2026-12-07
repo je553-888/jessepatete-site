@@ -1,6 +1,7 @@
 /* Photo works.
    EDIT ME: you can change any title, medium, size (inches) or year below.
    Keep the quotes and commas. "views" are the images; don't edit those lines.
+   "spin": true makes a piece's thumbnail slowly turn (used for Zugunruhe).
    Images load from the old Adobe Portfolio CDN for now. */
 window.WORKS = window.WORKS || {};
 window.WORKS.photo = [
@@ -80,6 +81,7 @@ window.WORKS.photo = [
   {
     "title": "Zugunruhe",
     "medium": "Photo",
+    "spin": true,
     "size": "13 × 13 × 3",
     "year": "2024",
     "views": [
