@@ -1,0 +1,42 @@
+/* ==========================================================
+   Hover tilt + shine (see js/fx.js) and the spinning Zugunruhe stars
+   ========================================================== */
+
+.cell, .tile, .tfig, .about__photo {
+  position: relative;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s;
+  will-change: transform;
+}
+.is-tilting {
+  transition: transform 0.08s linear, background-color 0.2s;
+  z-index: 2;
+}
+
+/* The shine: a soft light that follows the mouse */
+.cell::after, .tile::after, .tfig::after, .about__photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%),
+              rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.is-tilting::after { opacity: 1; }
+
+/* Zugunruhe: the star lanterns slowly turn in their frame */
+.cell--spin { overflow: hidden; }
+.cell--spin img {
+  transform: scale(1.5);
+  animation: star-spin 48s linear infinite;
+}
+@keyframes star-spin {
+  from { transform: scale(1.5) rotate(0deg); }
+  to   { transform: scale(1.5) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell--spin img { animation: none; }
+}

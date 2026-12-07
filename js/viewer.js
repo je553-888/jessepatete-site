@@ -2,13 +2,27 @@
    Work viewer: thumbnail grid + file viewer panel.
    Each category page sets <body data-category="photo"> and loads
    data/<category>.js, which fills window.WORKS[category].
+   Prints (photo, relief, serigraph, intaglio) show as a 3D sheet of
+   paper you can drag or click to flip; the back shows the details.
    ========================================================== */
 (function () {
   "use strict";
 
+  // Shared hover tilt + shine
+  (function loadFx() {
+    var l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = "css/fx.css?v=1";
+    document.head.appendChild(l);
+    var s = document.createElement("script");
+    s.src = "js/fx.js?v=1"; s.defer = true;
+    document.body.appendChild(s);
+  })();
+
   var category = document.body.getAttribute("data-category");
   var medium = document.body.getAttribute("data-medium") || "";
   var works = (window.WORKS && window.WORKS[category]) || [];
+  var PAPER = ["photo", "relief", "serigraph", "intaglio"].indexOf(category) !== -1;
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Images are stored by id; build their addresses here
   var CDN = "https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/";
@@ -43,11 +57,120 @@
   var view = 0;
   var buttons = [];
 
-  // Build the thumbnail grid
+  // ---------- Paper sheet (prints only) ----------
+  var sheet = null, back = null, flipBtn = null, hint = null;
+  var rotY = 0, rotX = 0;
+
+  if (PAPER) {
+    sheet = document.createElement("div");
+    sheet.className = "sheet";
+    sheet.hidden = true;
+    var front = document.createElement("div");
+    front.className = "sheet__face sheet__front";
+    front.appendChild(el.img);
+    back = document.createElement("div");
+    back.className = "sheet__face sheet__back";
+    back.setAttribute("aria-hidden", "true");
+    sheet.appendChild(front);
+    sheet.appendChild(back);
+    el.stage.appendChild(sheet);
+    el.img.hidden = false;
+
+    hint = document.createElement("p");
+    hint.className = "sheet__hint";
+    hint.textContent = "drag to tilt · click to flip";
+    hint.hidden = true;
+    el.stage.appendChild(hint);
+
+    flipBtn = document.createElement("button");
+    flipBtn.type = "button";
+    flipBtn.className = "viewer__flip";
+    flipBtn.textContent = "Flip ↻";
+    flipBtn.setAttribute("aria-label", "Flip the print to see the back");
+    el.open.parentNode.insertBefore(flipBtn, el.open);
+    flipBtn.addEventListener("click", function () { flip(); });
+
+    setupDrag();
+    window.addEventListener("resize", sizeSheet);
+  }
+
+  function setRot(animate) {
+    sheet.style.transition = animate ? "" : "none";
+    sheet.style.transform = "rotateX(" + rotX.toFixed(2) + "deg) rotateY(" + rotY.toFixed(2) + "deg)";
+  }
+  function flip() {
+    rotY = Math.round(rotY / 180) * 180 + 180;
+    rotX = 0;
+    setRot(true);
+  }
+  function sizeSheet() {
+    if (!sheet || current < 0) return;
+    var shot = works[current].views[view];
+    var box = el.stage.getBoundingClientRect();
+    var maxW = box.width - 48, maxH = box.height - 48;
+    var ar = shot.w / shot.h;
+    var w = maxW, h = w / ar;
+    if (h > maxH) { h = maxH; w = h * ar; }
+    sheet.style.width = Math.round(w) + "px";
+    sheet.style.height = Math.round(h) + "px";
+  }
+  function setupDrag() {
+    var startX = 0, startY = 0, baseY = 0, moved = false, dragging = false;
+    sheet.addEventListener("pointerdown", function (e) {
+      dragging = true; moved = false;
+      startX = e.clientX; startY = e.clientY; baseY = rotY;
+      sheet.setPointerCapture(e.pointerId);
+      sheet.classList.add("is-dragging");
+    });
+    sheet.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.abs(dx) + Math.abs(dy) > 5) moved = true;
+      if (!moved) return;
+      rotY = baseY + dx * 0.6;
+      rotX = Math.max(-22, Math.min(22, -dy * 0.25));
+      setRot(false);
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      sheet.classList.remove("is-dragging");
+      if (!moved) { flip(); return; }
+      rotY = Math.round(rotY / 180) * 180;  // settle on front or back
+      rotX = 0;
+      setRot(true);
+    }
+    sheet.addEventListener("pointerup", end);
+    sheet.addEventListener("pointercancel", end);
+  }
+  function fillBack(work) {
+    back.innerHTML = "";
+    var lines = [
+      ["title", work.title],
+      ["medium", work.medium || medium],
+      ["size", work.size ? work.size + " in" : ""],
+      ["year", work.year]
+    ];
+    lines.forEach(function (l) {
+      if (!l[1]) return;
+      var p = document.createElement("p");
+      p.className = "sheet__line";
+      var k = document.createElement("span"); k.textContent = l[0];
+      var v = document.createElement("strong"); v.textContent = l[1];
+      p.appendChild(k); p.appendChild(v);
+      back.appendChild(p);
+    });
+    var sig = document.createElement("p");
+    sig.className = "sheet__sig";
+    sig.textContent = "Jesse Patete";
+    back.appendChild(sig);
+  }
+
+  // ---------- Grid ----------
   works.forEach(function (work, i) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "cell";
+    b.className = "cell" + (work.spin ? " cell--spin" : "");
     b.setAttribute("aria-label", work.title + (work.year ? ", " + work.year : ""));
     var img = document.createElement("img");
     img.src = thumbUrl(work.views[0]);
@@ -66,6 +189,7 @@
   });
 
   function select(i, v, fromClick) {
+    var samePiece = i === current;
     current = i;
     view = v || 0;
     var work = works[i];
@@ -103,6 +227,23 @@
       el.open.textContent = "Open full size ↗";
     }
 
+    if (sheet) {
+      sheet.hidden = false;
+      hint.hidden = false;
+      fillBack(work);
+      sizeSheet();
+      if (!samePiece) {
+        // New piece: land it face up with a small toss
+        rotY = 0; rotX = 0;
+        if (!calm) {
+          sheet.style.transition = "none";
+          sheet.style.transform = "rotateX(12deg) rotateY(-28deg)";
+          void sheet.offsetWidth;
+        }
+        setRot(true);
+      }
+    }
+
     el.title.textContent = work.title;
     el.size.textContent = work.size ? work.size + " in" : "";
     el.sizeRow.hidden = !work.size;
@@ -115,7 +256,7 @@
 
     // On phones the panel sits above the grid; bring it into view
     if (fromClick && window.matchMedia("(max-width: 900px)").matches) {
-      panel.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+      panel.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     }
   }
 
@@ -125,20 +266,17 @@
     select(current, (view + dir + n) % n);
   }
 
-  function prefersReducedMotion() {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
   el.prev.addEventListener("click", function () { step(-1); });
   el.next.addEventListener("click", function () { step(1); });
 
-  // Arrow keys: left/right change view, up/down change piece
+  // Arrow keys: left/right change view, up/down change piece, F flips a print
   document.addEventListener("keydown", function (e) {
     if (current < 0) return;
     if (e.key === "ArrowRight") { step(1); }
     else if (e.key === "ArrowLeft") { step(-1); }
     else if (e.key === "ArrowDown") { select((current + 1) % works.length, 0); buttons[current].focus(); e.preventDefault(); }
     else if (e.key === "ArrowUp") { select((current - 1 + works.length) % works.length, 0); buttons[current].focus(); e.preventDefault(); }
+    else if ((e.key === "f" || e.key === "F") && sheet) { flip(); }
   });
 
   // Status counter
