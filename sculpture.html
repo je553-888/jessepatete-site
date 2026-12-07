@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sculpture | Jesse Patete</title>
+  <meta name="description" content="Sculpture and ceramics by Jesse Patete, 2024–2026.">
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/viewer.css?v=2">
+</head>
+<body class="page page--viewer" data-category="sculpture" data-medium="Sculpture">
+  <div class="frame">
+    <div class="screen__bg screen__bg--soft" aria-hidden="true"></div>
+    <div class="screen__grid" aria-hidden="true"></div>
+
+    <header class="pagebar">
+      <a class="pagebar__home" href="/" aria-label="Jesse Patete, home">
+        <img src="https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/35cce58b-cd22-4776-9395-b7a8fd26b2de_rwc_17x0x1502x304x4096.png?h=ac9c995203418d9bd9b24f3b405eb076"
+             alt="Jesse Patete" width="1502" height="304">
+      </a>
+      <h1 class="pagebar__title">Sculpture <span class="pagebar__sub">// <a href="/work">work</a> / sculpture</span></h1>
+      <p class="pagebar__count status" data-count></p>
+    </header>
+
+    <main class="viewer">
+      <section class="viewer__grid" aria-label="Pieces" data-grid></section>
+
+      <section class="viewer__panel" aria-label="File viewer" aria-live="polite" data-panel>
+        <p class="viewer__label">file.viewer</p>
+        <div class="viewer__stage">
+          <img data-img hidden alt="">
+          <p class="viewer__empty" data-empty>Please select a file.</p>
+        </div>
+        <div class="viewer__info" data-info hidden>
+          <dl>
+            <div><dt>Title</dt><dd data-title></dd></div>
+            <div><dt>Medium</dt><dd data-medium-out></dd></div>
+            <div><dt>Size</dt><dd data-size></dd></div>
+            <div><dt>Year</dt><dd data-year></dd></div>
+            <div data-views-row hidden>
+              <dt>Views</dt>
+              <dd class="viewer__views">
+                <button type="button" data-prev aria-label="Previous view">&larr;</button>
+                <span data-views></span>
+                <button type="button" data-next aria-label="Next view">&rarr;</button>
+              </dd>
+            </div>
+          </dl>
+          <a class="viewer__open" data-open href="#" target="_blank" rel="noopener">Open full size &nearr;</a>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mainnav mainnav--small" aria-label="Main">
+      <a href="/work" aria-current="page">Work</a>
+      <a href="/thesis">Thesis</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+    </nav>
+
+    <p class="status status--version">jessepatete.com // work / sculpture // ver. 0.3</p>
+  </div>
+
+  <script src="data/sculpture.js?v=1"></script>
+  <script src="js/viewer.js?v=2"></script>
+</body>
+</html>
