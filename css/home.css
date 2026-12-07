@@ -132,3 +132,121 @@
 @media (max-width: 700px) {
   .screen__ghost { font-size: 34vw; bottom: 30%; }
 }
+
+/* ==========================================================
+   4. Spiralling letter blocks (from the ABC blocks relief print)
+   ========================================================== */
+.blocks {
+  --s: clamp(54px, 6.2vw, 96px);      /* block size */
+  --r: clamp(110px, 13vw, 210px);     /* spiral radius */
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  right: 4%;
+  width: min(48vw, 640px);
+  z-index: 0;
+  perspective: 1300px;
+  pointer-events: none;
+}
+/* Keep the lettering, menu and panels in front of the blocks */
+.screen > .wordmark,
+.screen > .mainnav,
+.screen > .updates,
+.screen > .topbar,
+.screen > .status { position: relative; z-index: 1; }
+
+.helix {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+}
+.block {
+  position: absolute;
+  left: 50%;
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  transform-style: preserve-3d;
+  /* Each block sits on the spiral; the whole spiral turns (helix-turn) */
+  transform: rotateY(var(--a)) translateZ(var(--r));
+  animation: helix-turn 46s linear infinite;
+}
+@keyframes helix-turn {
+  from { transform: rotateY(var(--a)) translateZ(var(--r)); }
+  to   { transform: rotateY(calc(var(--a) + 360deg)) translateZ(var(--r)); }
+}
+.cube {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: tumble 18s linear infinite;
+}
+@keyframes tumble {
+  from { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+  to   { transform: rotateX(360deg) rotateY(720deg) rotateZ(360deg); }
+}
+
+/* A face: ink frame, carved paper panel, big slab letter */
+.face {
+  --ink: #cf2a2e;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.face::before {                       /* the carved white panel */
+  content: "";
+  position: absolute;
+  inset: 13%;
+  background: #f6f1e4;
+  border: calc(var(--s) * 0.035) solid var(--ink);
+  outline: calc(var(--s) * 0.02) solid #f6f1e4;
+  outline-offset: calc(var(--s) * 0.035);
+}
+.face b {
+  position: relative;
+  font-family: "Rockwell Extra Bold", Rockwell, "Clarendon", "Bookman Old Style", Georgia, serif;
+  font-weight: 900;
+  font-size: calc(var(--s) * 0.56);
+  line-height: 1;
+  color: var(--ink);
+}
+.face--front  { transform: translateZ(calc(var(--s) / 2)); }
+.face--back   { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.face--right  { transform: rotateY(90deg)  translateZ(calc(var(--s) / 2)); }
+.face--left   { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.face--top    { transform: rotateX(90deg)  translateZ(calc(var(--s) / 2)); }
+.face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+
+.block--red    .face { --ink: #cf2a2e; }
+.block--blue   .face { --ink: #1f2f8c; }
+.block--yellow .face { --ink: #efd93a; }
+.block--black  .face { --ink: #141414; }
+/* Yellow ink is light: give its letters a darker edge so they read */
+.block--yellow .face b { color: #e2c21c; -webkit-text-stroke: 1px #b39812; }
+
+/* On a colour-wash hover the blocks stay bright in front of the tint */
+.screen[data-tint] .blocks { filter: saturate(1.1); }
+
+@media (max-width: 700px) {
+  .blocks {
+    --s: 44px;
+    --r: 92px;
+    top: 22%;
+    bottom: 26%;
+    right: 0;
+    width: 100%;
+    opacity: 0.85;
+  }
+}
+
+/* Motion off: the blocks stay as a still, scattered arrangement */
+@media (prefers-reduced-motion: reduce) {
+  .block, .cube { animation: none; }
+  .cube { transform: rotateX(-24deg) rotateY(36deg); }
+}
