@@ -10,6 +10,11 @@
   var medium = document.body.getAttribute("data-medium") || "";
   var works = (window.WORKS && window.WORKS[category]) || [];
 
+  // Images are stored by id; build their addresses here
+  var CDN = "https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/";
+  function thumbUrl(v) { return v.thumb || (CDN + v.id + "_rw_600." + v.ext + "?h=" + v.th); }
+  function fullUrl(v) { return v.full || (CDN + v.id + "_rw_" + v.fs + "." + v.ext + "?h=" + v.fh); }
+
   var grid = document.querySelector("[data-grid]");
   var panel = document.querySelector("[data-panel]");
   if (!grid || !panel || !works.length) return;
@@ -40,7 +45,7 @@
     b.className = "cell";
     b.setAttribute("aria-label", work.title + (work.year ? ", " + work.year : ""));
     var img = document.createElement("img");
-    img.src = work.views[0].thumb;
+    img.src = thumbUrl(work.views[0]);
     img.alt = "";
     img.loading = "lazy";
     b.appendChild(img);
@@ -66,16 +71,16 @@
     el.empty.hidden = true;
     el.info.hidden = false;
     el.img.hidden = false;
-    el.img.src = shot.full;
+    el.img.src = fullUrl(shot);
     el.img.width = shot.w;
     el.img.height = shot.h;
     el.img.alt = work.title + (work.views.length > 1 ? ", view " + (view + 1) : "");
-    el.open.href = shot.full;
+    el.open.href = fullUrl(shot);
 
     el.title.textContent = work.title;
-    el.size.textContent = work.size || "—";
+    el.size.textContent = work.size ? work.size + " in" : "—";
     el.year.textContent = work.year || "—";
-    el.medium.textContent = medium || "—";
+    el.medium.textContent = work.medium || medium || "—";
 
     var many = work.views.length > 1;
     el.viewsRow.hidden = !many;
