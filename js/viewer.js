@@ -25,12 +25,12 @@
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Images are stored by id; build their addresses here
-  var CDN = "https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/";
+  var IMG = "/images/";
   function thumbUrl(v) {
     if (v.yt) return "https://i.ytimg.com/vi/" + v.yt + "/hqdefault.jpg";
-    return v.thumb || (CDN + v.id + "_rw_600." + v.ext + "?h=" + v.th);
+    return v.thumb || (IMG + v.id + "_rw_600.webp");
   }
-  function fullUrl(v) { return v.full || (CDN + v.id + "_rw_" + v.fs + "." + v.ext + "?h=" + v.fh); }
+  function fullUrl(v) { return v.full || (IMG + v.id + "_rw_" + v.fs + ".webp"); }
 
   var grid = document.querySelector("[data-grid]");
   var panel = document.querySelector("[data-panel]");
