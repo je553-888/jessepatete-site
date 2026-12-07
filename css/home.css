@@ -86,7 +86,8 @@
 }
 
 /* ---------- 3. Collage drift ---------- */
-/* The name stays still: no wobble, no glow. */
+/* On the home page the name is solid black (flames stay on the other pages) */
+.home .wordmark img { filter: brightness(0); }
 
 .screen > .screen__bg {
   animation: collage-drift 60s ease-in-out infinite alternate;
@@ -205,4 +206,40 @@
 @media (prefers-reduced-motion: reduce) {
   .block, .cube { animation: none; }
   .cube { transform: rotateX(-20deg) rotateY(30deg); }
+}
+
+/* ==========================================================
+   5. BRAWL piece: slides up from the bottom when the page opens,
+   then keeps spinning slowly behind everything (like tsubi.club's logo)
+   ========================================================== */
+.brawl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: min(150vh, 170vw);
+  margin-left: calc(min(150vh, 170vw) / -2);
+  margin-top: calc(min(150vh, 170vw) * -0.207);   /* half the art's height */
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+  animation: brawl-rise 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.brawl img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: brawl-spin 60s linear infinite;
+}
+@keyframes brawl-rise {
+  from { transform: translateY(110vh); opacity: 0; }
+  25%  { opacity: 0.55; }
+  to   { transform: translateY(0); opacity: 0.55; }
+}
+@keyframes brawl-spin {
+  from { transform: rotate(-200deg); }
+  to   { transform: rotate(160deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brawl, .brawl img { animation: none; }
 }
