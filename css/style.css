@@ -1,0 +1,296 @@
+/* ==========================================================
+   jessepatete.com — base styles
+   Design source: original Adobe Portfolio site (look)
+   Structure: interface-style home screen (layout)
+   ========================================================== */
+
+:root {
+  /* Fonts — see NOTES.md */
+  --font-display: Impact, "Haettenschweiler", "Arial Narrow Bold", "Franklin Gothic Bold", sans-serif;
+  --font-text: "museo-slab", "Museo Slab", Rockwell, Georgia, serif; /* Adobe Fonts kit still to add */
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, "Courier New", monospace;
+
+  --ink: #000;
+  --paper: #fff;
+  --muted: #bbb;
+  --line: rgba(0, 0, 0, 0.08);
+  --panel: rgba(255, 255, 255, 0.72);
+
+  --pad: clamp(16px, 2.5vw, 36px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+
+a { color: inherit; }
+
+/* ---------- Home screen ---------- */
+
+.screen {
+  position: relative;
+  isolation: isolate; /* keeps background layers inside the screen */
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    "top     updates"
+    "mark    mark"
+    "nav     nav"
+    "version version";
+  padding: var(--pad);
+  gap: var(--pad);
+}
+
+.screen__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)),
+    url("https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/4d3f9d71-3881-41df-9cfc-6bdaead38cf5_rwc_0x779x1251x796x4096.png?h=d543a83fc2f86d7574a33e8287895621")
+    center / cover no-repeat;
+}
+
+/* Faint grid, like a screen overlay */
+.screen__grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.topbar { grid-area: top; }
+
+.status {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.status--version {
+  grid-area: version;
+  justify-self: end;
+  padding: 4px 8px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+}
+
+/* Updates panel (top right) */
+.updates {
+  grid-area: updates;
+  width: 260px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.updates__label {
+  margin: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.updates__item {
+  display: block;
+  padding: 8px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.updates__item:last-child { border-bottom: 0; }
+.updates__item:hover,
+.updates__item:focus-visible { background: var(--ink); color: var(--paper); }
+
+.updates__title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  text-transform: uppercase;
+}
+.updates__sub { display: block; margin-top: 2px; }
+
+/* Flame wordmark */
+.wordmark {
+  grid-area: mark;
+  align-self: center;
+  margin: 0;
+}
+.wordmark img {
+  display: block;
+  width: 100%;
+  max-width: 1500px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Main menu (bottom left) */
+.mainnav {
+  grid-area: nav;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(16px, 2.5vw, 40px);
+}
+
+.mainnav a {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.5vw, 84px);
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding-left: 14px;
+  border-left: 2px solid var(--ink);
+}
+.mainnav a:hover,
+.mainnav a:focus-visible { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 700px) {
+  .screen {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-areas:
+      "top"
+      "mark"
+      "."
+      "nav"
+      "version";
+  }
+  .updates { display: none; }
+  .mainnav { flex-direction: column; gap: 10px; }
+  .mainnav a { font-size: 48px; }
+  .status--version { justify-self: start; }
+}
+
+/* ==========================================================
+   Inner pages (Work and beyond)
+   ========================================================== */
+
+.frame {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto;
+  gap: var(--pad);
+  padding: var(--pad);
+}
+/* Inner pages stack top to bottom; ignore the home screen's named areas */
+.frame > * { grid-area: auto; }
+
+/* Softer background so artwork reads clearly */
+.screen__bg--soft {
+  position: fixed;
+  opacity: 0.35;
+}
+.frame .screen__grid { position: fixed; }
+
+/* Top bar: small wordmark + page title */
+.pagebar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+}
+.pagebar__home img {
+  display: block;
+  width: clamp(180px, 22vw, 320px);
+  height: auto;
+}
+.pagebar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.pagebar__sub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  vertical-align: middle;
+}
+
+/* Category tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.5vw, 32px);
+  align-content: start;
+}
+.tile {
+  display: block;
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  padding: 10px;
+}
+.tile__img {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background: #eee;
+}
+.tile__img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tile__name {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.4vw, 36px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.tile__meta {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.tile:hover,
+.tile:focus-visible { background: var(--ink); color: var(--paper); }
+
+/* Smaller menu on inner pages; current page marked */
+.mainnav--small a { font-size: clamp(28px, 3vw, 44px); }
+.mainnav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 6px;
+}
+
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .mainnav--small { flex-direction: row; flex-wrap: wrap; gap: 8px 16px; }
+  .mainnav--small a { font-size: 28px; }
+  .tile { padding: 6px; }
+  .tile__name { font-size: 22px; }
+  .tile__meta { font-size: 11px; }
+}

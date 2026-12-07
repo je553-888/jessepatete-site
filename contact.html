@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact | Jesse Patete</title>
+  <meta name="description" content="Get in touch with Jesse Patete.">
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/pages.css?v=3">
+</head>
+<body class="page page--contact">
+  <div class="frame">
+    <div class="screen__bg screen__bg--soft" aria-hidden="true"></div>
+    <div class="screen__grid" aria-hidden="true"></div>
+
+    <header class="pagebar">
+      <a class="pagebar__home" href="/" aria-label="Jesse Patete, home">
+        <img src="https://cdn.myportfolio.com/2396f841-79c6-4914-bd8d-cb8db7f81864/35cce58b-cd22-4776-9395-b7a8fd26b2de_rwc_17x0x1502x304x4096.png?h=ac9c995203418d9bd9b24f3b405eb076"
+             alt="Jesse Patete" width="1502" height="304">
+      </a>
+      <h1 class="pagebar__title">Contact <span class="pagebar__sub">// say hello</span></h1>
+    </header>
+
+    <main class="window-wrap">
+      <section class="window" aria-label="Contact">
+        <p class="window__label">mail.client</p>
+        <div class="window__body">
+          <p class="window__line">To reach me, email</p>
+          <a class="contact__email" href="mailto:jtpatete@gmail.com">jtpatete@gmail.com</a>
+          <div class="contact__actions">
+            <a class="btn" href="mailto:jtpatete@gmail.com">Write an email &rarr;</a>
+            <button class="btn" type="button" data-copy="jtpatete@gmail.com">Copy address</button>
+            <span class="contact__copied status" data-copied aria-live="polite"></span>
+          </div>
+          <p class="window__line window__line--small">Elsewhere:
+            <a href="https://www.youtube.com/@JessePatete" target="_blank" rel="noopener">YouTube &nearr;</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mainnav mainnav--small" aria-label="Main">
+      <a href="/work">Work</a>
+      <a href="/thesis">Thesis</a>
+      <a href="/about">About</a>
+      <a href="/contact" aria-current="page">Contact</a>
+    </nav>
+
+    <p class="status status--version">jessepatete.com // contact // ver. 0.4</p>
+  </div>
+
+  <script>
+    // "Copy address" button
+    (function () {
+      var b = document.querySelector("[data-copy]");
+      var out = document.querySelector("[data-copied]");
+      if (!b || !navigator.clipboard) { if (b) b.hidden = true; return; }
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
+          out.textContent = "copied";
+          setTimeout(function () { out.textContent = ""; }, 2000);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
