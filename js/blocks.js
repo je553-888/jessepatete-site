@@ -15,7 +15,24 @@
   // Ink colours from the print, and the letters on each block
   var INKS = ["red", "blue", "yellow", "blue", "red", "yellow", "black"];
   var SETS = [["A", "B", "C"], ["D", "E", "F"], ["G", "H", "J"]];
-  var COUNT = small ? 9 : 15;
+  var COUNT = small ? 8 : 11;
+  var SVGNS = "http://www.w3.org/2000/svg";
+
+  // One face: ink border, paper panel, a thin carved line, and a centred letter.
+  // Drawn on a 100 x 100 grid; the letter is centred with text-anchor/baseline.
+  function face(side, letter) {
+    var f = document.createElement("span");
+    f.className = "face face--" + side;
+    var svg = document.createElementNS(SVGNS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.innerHTML =
+      '<rect class="f-ink" width="100" height="100"/>' +
+      '<rect class="f-paper" x="9" y="9" width="82" height="82"/>' +
+      '<rect class="f-line" x="15" y="15" width="70" height="70"/>' +
+      '<text x="50" y="50" text-anchor="middle" dominant-baseline="central" dy="0.04em">' + letter + '</text>';
+    f.appendChild(svg);
+    return f;
+  }
 
   var helix = document.createElement("div");
   helix.className = "helix";
@@ -24,7 +41,7 @@
   for (var i = 0; i < COUNT; i++) {
     var ink = INKS[i % INKS.length];
     var set = SETS[i % SETS.length];
-    var angle = i * 47;                       // degrees around the spiral
+    var angle = i * 52;                       // degrees around the spiral
     var y = (i / (COUNT - 1)) * 100;          // top to bottom, in %
 
     var block = document.createElement("div");
@@ -34,18 +51,12 @@
 
     var cube = document.createElement("div");
     cube.className = "cube";
-    // Every block tumbles at its own speed and starting point
-    cube.style.animationDuration = (14 + (i * 7) % 11) + "s";
-    cube.style.animationDelay = (-i * 2.3) + "s";
+    cube.style.animationDuration = (34 + (i * 7) % 17) + "s";
+    cube.style.animationDelay = (-i * 4.1) + "s";
     if (i % 2) cube.style.animationDirection = "reverse";
 
     ["front", "right", "top", "back", "left", "bottom"].forEach(function (side, k) {
-      var face = document.createElement("span");
-      face.className = "face face--" + side;
-      var letter = document.createElement("b");
-      letter.textContent = set[k % 3];
-      face.appendChild(letter);
-      cube.appendChild(face);
+      cube.appendChild(face(side, set[k % 3]));
     });
     block.appendChild(cube);
     helix.appendChild(block);
@@ -64,8 +75,8 @@
     function tick() {
       cx += (tx - cx) * 0.08;
       cy += (ty - cy) * 0.08;
-      host.style.setProperty("--lean-x", (-cy * 10).toFixed(2) + "deg");
-      host.style.setProperty("--lean-y", (cx * 14).toFixed(2) + "deg");
+      host.style.setProperty("--lean-x", (-cy * 6).toFixed(2) + "deg");
+      host.style.setProperty("--lean-y", (cx * 10).toFixed(2) + "deg");
       raf = (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.001) ? requestAnimationFrame(tick) : 0;
     }
   }
