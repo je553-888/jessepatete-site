@@ -62,3 +62,33 @@
 }
 .btn:hover,
 .btn:focus-visible { background: var(--ink); color: var(--paper); }
+
+/* About: photo window + bio window side by side */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(16px, 2.5vw, 32px);
+  align-items: start;
+}
+.about .window { width: 100%; }
+.about__photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.about__photo { position: sticky; top: var(--pad); }
+
+/* Long-form text in Museo Slab */
+.prose {
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+.prose p { margin: 0 0 1em; }
+
+@media (max-width: 900px) {
+  .about { grid-template-columns: minmax(0, 1fr); }
+  .about__photo { position: static; }
+  .prose { font-size: 16px; }
+}
