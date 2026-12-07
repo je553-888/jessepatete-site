@@ -1,0 +1,5 @@
+# Files that should NOT be published on the website
+wrangler.jsonc
+README.md
+NOTES.md
+.git
