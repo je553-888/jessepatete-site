@@ -17,7 +17,7 @@
   if (!window.fetch || !window.history || !history.pushState || !window.DOMParser) return;
 
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var ONCE = ["/js/music.js", "/js/nav.js", "/js/achievements.js"];  // never run twice
+  var ONCE = ["/js/music.js", "/js/nav.js", "/js/achievements.js", "/js/hotbar.js"];  // never run twice
   var SKIP = /\.(webp|jpe?g|png|gif|svg|mp3|wav|pdf|zip|json|txt|xml)$/i;
   var busy = false;
   var cache = {};

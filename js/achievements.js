@@ -86,6 +86,7 @@
     save("jp-ach", got);
     toast(byId[id]);
     render();
+    document.dispatchEvent(new CustomEvent("jp:ach"));
     if (id !== "all" && LIST.every(function (a) { return a.id === "all" || got[a.id]; })) {
       setTimeout(function () { unlock("all"); }, 900);
     }
@@ -135,6 +136,9 @@
     });
   }
 
-  window.JPAch = { unlock: unlock };
+  function progress() {
+    return { count: LIST.filter(function (a) { return got[a.id]; }).length, total: LIST.length };
+  }
+  window.JPAch = { unlock: unlock, progress: progress };
   onPage();
 })();
