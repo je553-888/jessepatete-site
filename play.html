@@ -6,7 +6,7 @@
   <title>Play | Jesse Patete</title>
   <meta name="description" content="Dress your character, browse Jesse Patete's work like an inventory, and make pixel art at the workbench.">
   <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/play.css?v=1">
+  <link rel="stylesheet" href="css/play.css?v=2">
 </head>
 <body class="page page--play">
   <div class="frame">
@@ -43,6 +43,9 @@
               <span class="gear-icon gear-icon--pants" aria-hidden="true"></span>
               <input type="color" data-part="pants" aria-label="Pants colour">
             </label>
+            <button type="button" class="slot slot--dice" data-shuffle data-tip="Random colours" aria-label="Random colours">
+              <span aria-hidden="true">?</span>
+            </button>
           </div>
 
           <div class="mc__char" data-char-box>
@@ -50,11 +53,6 @@
             <p class="mc__hint">pick colours on the left</p>
           </div>
 
-          <div class="mc__side">
-            <button type="button" class="slot slot--dice" data-shuffle data-tip="Random colours" aria-label="Random colours">
-              <span aria-hidden="true">?</span>
-            </button>
-          </div>
 
           <div class="mc__craft">
             <p class="mc__label">Crafting</p>
