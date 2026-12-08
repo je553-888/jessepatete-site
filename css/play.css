@@ -1,7 +1,6 @@
 /* ==========================================================
-   Play page: an inventory window inspired by block-game menus.
-   A crafting grid that shows a piece's views, a hotbar of
-   categories, a 16x16 pixel workbench, and the visitors' board.
+   Play page: block-game style windows with a 16x16 pixel
+   workbench and the visitors' board.
    ========================================================== */
 
 .page--play { --page-tint: #ece8f8; }   /* light lavender */
@@ -16,7 +15,7 @@
 
 /* ---------- The grey window ---------- */
 .mc {
-  --u: clamp(40px, 4.4vw, 54px);        /* slot size */
+  --u: clamp(40px, 4.4vw, 54px);        /* sizing unit */
   position: relative;
   width: min(100%, calc(var(--u) * 9 + 36px));
   padding: 14px;
@@ -33,172 +32,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-.mc__label--inv { margin-top: 14px; }
 .mc__sub { font-weight: 400; font-size: 12px; }
-
-/* A slot: sunken square */
-.slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--u);
-  height: var(--u);
-  padding: 4px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: #8b8b8b;
-  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
-  font: inherit;
-  color: #fff;
-  cursor: pointer;
-}
-.slot:disabled { cursor: default; }
-.slot:not(:disabled):hover,
-.slot:focus-visible { background: #a9a9a9; outline: none; }
-.slot img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4));
-  pointer-events: none;
-}
-.slot.is-on {
-  outline: 3px solid #ffd84a;
-  outline-offset: -1px;
-}
-.slot__count {
-  position: absolute;
-  right: 3px;
-  bottom: 1px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  pointer-events: none;
-}
-
-/* ---------- Top: crafting ---------- */
-.mc__top { display: block; }
-
-/* ---------- Crafting ---------- */
-.mc__craft { padding: 0; }
-.craft {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.craft__grid {
-  display: grid;
-  grid-template-columns: repeat(2, var(--u));
-  gap: 0;
-}
-.craft__arrow {
-  width: calc(var(--u) * 0.7);
-  height: calc(var(--u) * 0.5);
-  background: #8b8b8b;
-  clip-path: polygon(0 30%, 55% 30%, 55% 0, 100% 50%, 55% 100%, 55% 70%, 0 70%);
-}
-.slot--out {
-  width: calc(var(--u) * 1.3);
-  height: calc(var(--u) * 1.3);
-}
-.slot--out:not(:disabled) { animation: ready 1.2s ease-in-out infinite alternate; }
-@keyframes ready {
-  to { box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff, 0 0 10px 2px rgba(255, 216, 74, 0.8); }
-}
-.craft__name {
-  margin: 8px 0 0;
-  max-width: 260px;
-  font-size: 12px;
-  line-height: 1.35;
-  min-height: 2.7em;
-}
-
-/* ---------- Inventory + hotbar ---------- */
-.inv, .hotbar {
-  display: grid;
-  grid-template-columns: repeat(9, var(--u));
-}
-.inv {
-  max-height: calc(var(--u) * 4);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  width: max-content;
-}
-.hotbar { margin-top: 10px; }
-.hotbar .slot { font-size: 10px; }
-
-/* ---------- Tooltip ---------- */
-.tip {
-  position: fixed;
-  z-index: 50;
-  max-width: 260px;
-  padding: 6px 9px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.35;
-  color: #fff;
-  background: #1a0b26;
-  border: 2px solid #4b1f8f;
-  box-shadow: 0 0 0 2px #1a0b26;
-  pointer-events: none;
-}
-.tip__sub { color: #a8a8a8; }
-
-/* ---------- Big viewer ---------- */
-.lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.6);
-}
-.lightbox__win {
-  width: min(96vw, 900px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 14px;
-}
-.lightbox__stage {
-  position: relative;
-  height: min(72vh, 620px);
-  background: #8b8b8b;
-  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
-}
-.lightbox__stage img,
-.lightbox__stage iframe {
-  position: absolute;
-  inset: 12px;
-  width: calc(100% - 24px);
-  height: calc(100% - 24px);
-  object-fit: contain;
-  border: 0;
-}
-.lightbox__title {
-  margin: 30px 0 6px;
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 1.05;
-  color: #222;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.lightbox__meta { margin: 0 0 10px; font-size: 12px; line-height: 1.5; white-space: pre-line; }
-.lightbox__views { display: flex; flex-wrap: wrap; }
-.lightbox__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  font-size: 18px;
-}
 
 /* ---------- Buttons ---------- */
 .mcbtn {
@@ -256,14 +90,6 @@
   .mc { --u: calc((100vw - 2 * var(--pad) - 34px) / 9); padding: 10px; }
   .bench { grid-template-columns: 1fr; }
   .bench__canvas { width: min(100%, 320px); height: auto; aspect-ratio: 1; }
-  .lightbox__win { grid-template-columns: 1fr; }
-  .lightbox__stage { height: 52vh; }
-  .lightbox__title { margin-top: 0; }
-  .slot__count { font-size: 11px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .slot--out:not(:disabled) { animation: none; }
 }
 
 /* ---------- Posting + board ---------- */

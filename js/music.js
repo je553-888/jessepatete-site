@@ -26,7 +26,8 @@
     ".music-btn[aria-pressed=true] span{animation:music-bob 1.1s ease-in-out infinite alternate}" +
     "@keyframes music-bob{to{transform:translateY(-3px) rotate(-8deg)}}" +
     "@media (prefers-reduced-motion:reduce){.music-btn[aria-pressed=true] span{animation:none}}" +
-    "@media (max-width:700px){.music-btn{right:10px;bottom:10px;width:40px;height:40px;font-size:19px}}";
+    ".status--version{margin-right:56px}" +
+    "@media (max-width:700px){.music-btn{right:10px;bottom:10px;width:40px;height:40px;font-size:19px}.status--version{margin-right:48px}}";
   document.head.appendChild(css);
 
   var btn = document.createElement("button");

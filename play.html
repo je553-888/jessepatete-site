@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Play | Jesse Patete</title>
-  <meta name="description" content="Browse Jesse Patete's work like an inventory, make pixel art at the workbench and post it to the board.">
+  <meta name="description" content="Make pixel art at the workbench and post it to the board on Jesse Patete's site.">
   <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/play.css?v=3">
+  <link rel="stylesheet" href="css/play.css?v=4">
 </head>
 <body class="page page--play">
   <div class="frame">
@@ -18,34 +18,10 @@
         <img src="/images/35cce58b-cd22-4776-9395-b7a8fd26b2de_rwc_17x0x1502x304x4096.webp"
              alt="Jesse Patete" width="1502" height="304">
       </a>
-      <h1 class="pagebar__title">Play <span class="pagebar__sub">// inventory</span></h1>
+      <h1 class="pagebar__title">Play <span class="pagebar__sub">// make &amp; share</span></h1>
     </header>
 
     <main class="play">
-      <!-- The inventory window -->
-      <section class="mc" aria-label="Inventory">
-        <div class="mc__top">
-          <div class="mc__craft">
-            <p class="mc__label">Crafting</p>
-            <div class="craft">
-              <div class="craft__grid" data-craft-grid>
-                <button type="button" class="slot" disabled></button>
-                <button type="button" class="slot" disabled></button>
-                <button type="button" class="slot" disabled></button>
-                <button type="button" class="slot" disabled></button>
-              </div>
-              <span class="craft__arrow" aria-hidden="true"></span>
-              <button type="button" class="slot slot--out" data-craft-out disabled aria-label="Open the selected piece"></button>
-            </div>
-            <p class="craft__name" data-craft-name>Click a piece below to craft it.</p>
-          </div>
-        </div>
-
-        <p class="mc__label mc__label--inv">Inventory <span data-inv-count></span></p>
-        <div class="inv" data-inv role="list"></div>
-        <div class="hotbar" data-hotbar aria-label="Filter by category"></div>
-      </section>
-
       <!-- Pixel workbench -->
       <section class="mc mc--bench" aria-label="Workbench">
         <p class="mc__label">Workbench <span class="mc__sub">// make a 16 × 16 pixel piece</span></p>
@@ -94,27 +70,7 @@
     <p class="status status--version">jessepatete.com // play // ver. 0.1</p>
   </div>
 
-  <!-- Hover tooltip and the big viewer -->
-  <div class="tip" data-tip-box hidden></div>
-  <div class="lightbox" data-lightbox hidden>
-    <div class="mc lightbox__win" role="dialog" aria-modal="true" aria-labelledby="lb-title">
-      <button type="button" class="mcbtn lightbox__close" data-lb-close aria-label="Close">×</button>
-      <div class="lightbox__stage" data-lb-stage></div>
-      <div class="lightbox__info">
-        <p class="lightbox__title" id="lb-title" data-lb-title></p>
-        <p class="lightbox__meta" data-lb-meta></p>
-        <div class="lightbox__views" data-lb-views></div>
-      </div>
-    </div>
-  </div>
-
-  <script src="data/photo.js?v=2"></script>
-  <script src="data/relief.js?v=1"></script>
-  <script src="data/serigraph.js?v=1"></script>
-  <script src="data/intaglio.js?v=1"></script>
-  <script src="data/sculpture.js?v=1"></script>
-  <script src="data/video.js?v=2"></script>
-  <script src="js/play.js?v=2"></script>
+  <script src="js/play.js?v=3"></script>
   <script src="js/music.js?v=1"></script>
 </body>
 </html>

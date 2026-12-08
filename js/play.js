@@ -1,19 +1,12 @@
 /* ==========================================================
    Play page
-   (1. was the character, now removed)
-   2. Inventory: every piece from every category, hotbar filters
-   3. Crafting: pick a piece and its views fill the 2x2 grid;
-      the result slot (or any view) opens the big viewer
-   4. Workbench: 16x16 pixel drawing, saved as a PNG
-   5. Board: post a drawing (shows after Jesse approves it), and
+   1. Workbench: 16x16 pixel drawing, saved as a PNG
+   2. Board: post a drawing (shows after Jesse approves it), and
       see everyone's approved drawings
    ========================================================== */
 (function () {
   "use strict";
 
-  var IMG = "/images/";
-  function thumb(v) { return v.yt ? "https://i.ytimg.com/vi/" + v.yt + "/hqdefault.jpg" : IMG + v.id + "_rw_600.webp"; }
-  function full(v) { return IMG + v.id + "_rw_" + v.fs + ".webp"; }
   function el(tag, cls, attrs) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -25,168 +18,7 @@
     catch (e) { return null; }
   }
 
-  /* ---------- Tooltip ---------- */
-  var tip = document.querySelector("[data-tip-box]");
-  function showTip(e, title, sub) {
-    tip.innerHTML = "";
-    var t = el("div"); t.textContent = title; tip.appendChild(t);
-    if (sub) { var s = el("div", "tip__sub"); s.textContent = sub; tip.appendChild(s); }
-    tip.hidden = false;
-    moveTip(e);
-  }
-  function moveTip(e) {
-    var x = e.clientX + 14, y = e.clientY - 10 - tip.offsetHeight;
-    if (x + tip.offsetWidth > window.innerWidth - 8) x = e.clientX - tip.offsetWidth - 14;
-    if (y < 8) y = e.clientY + 18;
-    tip.style.left = x + "px"; tip.style.top = y + "px";
-  }
-  function hideTip() { tip.hidden = true; }
-  function withTip(node, title, sub) {
-    node.addEventListener("mouseenter", function (e) { showTip(e, title(), sub && sub()); });
-    node.addEventListener("mousemove", moveTip);
-    node.addEventListener("mouseleave", hideTip);
-  }
-  document.querySelectorAll("[data-tip]").forEach(function (n) {
-    withTip(n, function () { return n.getAttribute("data-tip"); });
-  });
-
-  /* ---------- 2. Inventory ---------- */
-  var CATS = [
-    ["photo", "Photo"], ["relief", "Relief"], ["serigraph", "Serigraph"],
-    ["intaglio", "Intaglio"], ["sculpture", "Sculpture"], ["video", "Video"]
-  ];
-  var items = [];
-  CATS.forEach(function (c) {
-    ((window.WORKS && window.WORKS[c[0]]) || []).forEach(function (w) {
-      items.push({ work: w, cat: c[0], medium: w.medium || c[1] });
-    });
-  });
-  var inv = document.querySelector("[data-inv]");
-  var hotbar = document.querySelector("[data-hotbar]");
-  var invCount = document.querySelector("[data-inv-count]");
-  var filter = "all";
-  var picked = null;
-
-  function subLine(it) {
-    var w = it.work;
-    return [it.medium, w.size ? w.size + " in" : "", w.year].filter(Boolean).join(" · ");
-  }
-  function renderInv() {
-    inv.innerHTML = "";
-    var list = items.filter(function (it) { return filter === "all" || it.cat === filter; });
-    invCount.textContent = "(" + list.length + ")";
-    list.forEach(function (it) {
-      var s = el("button", "slot", { type: "button", role: "listitem", "aria-label": it.work.title + (it.work.year ? ", " + it.work.year : "") });
-      var img = el("img", "", { src: thumb(it.work.views[0]), alt: "", loading: "lazy" });
-      s.appendChild(img);
-      if (it.work.views.length > 1) {
-        var c = el("span", "slot__count"); c.textContent = it.work.views.length; s.appendChild(c);
-      }
-      if (it === picked) s.classList.add("is-on");
-      withTip(s, function () { return it.work.title; }, function () { return subLine(it); });
-      s.addEventListener("click", function () { craft(it); renderInv(); });
-      inv.appendChild(s);
-    });
-    // Fill the last row with empty slots, and always show at least 3 rows
-    var total = Math.max(27, Math.ceil(list.length / 9) * 9);
-    for (var i = list.length; i < total; i++) inv.appendChild(el("span", "slot", { "aria-hidden": "true" }));
-  }
-
-  function renderHotbar() {
-    hotbar.innerHTML = "";
-    var entries = [["all", "All work"]].concat(CATS);
-    entries.forEach(function (c) {
-      var first = items.filter(function (it) { return c[0] === "all" || it.cat === c[0]; })[0];
-      var s = el("button", "slot", { type: "button", "aria-label": c[1], "aria-pressed": String(filter === c[0]) });
-      if (filter === c[0]) s.classList.add("is-on");
-      if (c[0] === "all") {
-        var a = el("span"); a.textContent = "ALL"; a.style.fontWeight = "700"; a.style.textShadow = "2px 2px 0 #3f3f3f"; s.appendChild(a);
-      } else if (first) {
-        s.appendChild(el("img", "", { src: thumb(first.work.views[0]), alt: "" }));
-      }
-      withTip(s, function () { return c[1]; });
-      s.addEventListener("click", function () { filter = c[0]; renderHotbar(); renderInv(); inv.scrollTop = 0; });
-      hotbar.appendChild(s);
-    });
-    for (var i = entries.length; i < 9; i++) hotbar.appendChild(el("span", "slot", { "aria-hidden": "true" }));
-  }
-
-  /* ---------- 3. Crafting ---------- */
-  var gridSlots = document.querySelectorAll("[data-craft-grid] .slot");
-  var out = document.querySelector("[data-craft-out]");
-  var craftName = document.querySelector("[data-craft-name]");
-  withTip(out, function () { return picked ? "Open " + picked.work.title : "Nothing crafted yet"; });
-
-  function craft(it) {
-    picked = it;
-    var views = it.work.views;
-    gridSlots.forEach(function (s, i) {
-      s.innerHTML = "";
-      s.disabled = !views[i];
-      s.onclick = null;
-      if (views[i]) {
-        s.appendChild(el("img", "", { src: thumb(views[i]), alt: "" }));
-        s.setAttribute("aria-label", it.work.title + ", view " + (i + 1));
-        s.onclick = function () { openViewer(it, i); };
-      }
-    });
-    out.innerHTML = "";
-    out.disabled = false;
-    out.appendChild(el("img", "", { src: thumb(views[0]), alt: "" }));
-    if (views.length > 1) { var c = el("span", "slot__count"); c.textContent = views.length; out.appendChild(c); }
-    out.onclick = function () { openViewer(it, 0); };
-    craftName.textContent = it.work.title + " — " + subLine(it) + ". Click the result to open it.";
-  }
-
-  // Big viewer
-  var lb = document.querySelector("[data-lightbox]");
-  var lbStage = document.querySelector("[data-lb-stage]");
-  var lbTitle = document.querySelector("[data-lb-title]");
-  var lbMeta = document.querySelector("[data-lb-meta]");
-  var lbViews = document.querySelector("[data-lb-views]");
-  var lastFocus = null;
-  function openViewer(it, v) {
-    hideTip();
-    lastFocus = document.activeElement;
-    var w = it.work, shot = w.views[v];
-    lbStage.innerHTML = "";
-    if (shot.yt) {
-      var f = el("iframe", "", {
-        src: "https://www.youtube-nocookie.com/embed/" + shot.yt + "?rel=0",
-        title: w.title,
-        allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
-        allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin"
-      });
-      lbStage.appendChild(f);
-    } else {
-      lbStage.appendChild(el("img", "", { src: full(shot), alt: w.title + (w.views.length > 1 ? ", view " + (v + 1) : "") }));
-    }
-    lbTitle.textContent = w.title;
-    lbMeta.textContent = [it.medium, w.size ? w.size + " in" : "", w.year].filter(Boolean).join("\n");
-    lbViews.innerHTML = "";
-    if (w.views.length > 1) {
-      w.views.forEach(function (vv, i) {
-        var s = el("button", "slot" + (i === v ? " is-on" : ""), { type: "button", "aria-label": "View " + (i + 1) });
-        s.appendChild(el("img", "", { src: thumb(vv), alt: "" }));
-        s.addEventListener("click", function () { openViewer(it, i); });
-        lbViews.appendChild(s);
-      });
-    }
-    lb.hidden = false;
-    document.querySelector("[data-lb-close]").focus();
-  }
-  function closeViewer() {
-    lb.hidden = true;
-    lbStage.innerHTML = "";               // stops a playing video
-    if (lastFocus) lastFocus.focus();
-  }
-  document.querySelector("[data-lb-close]").addEventListener("click", closeViewer);
-  lb.addEventListener("click", function (e) { if (e.target === lb) closeViewer(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.hidden) closeViewer(); });
-
-  if (inv && hotbar) { renderHotbar(); renderInv(); }
-
-  /* ---------- 4. Workbench ---------- */
+  /* ---------- 1. Workbench ---------- */
   var canvas = document.querySelector("[data-canvas]");
   if (!canvas) return;
   var ctx = canvas.getContext("2d");
@@ -283,7 +115,7 @@
   renderPalette();
   draw();
 
-  /* ---------- 5. Board ---------- */
+  /* ---------- 2. Board ---------- */
   function paintSmall(cv, packed) {
     var c = cv.getContext("2d");
     packed.index.forEach(function (k, i) {

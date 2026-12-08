@@ -1,13 +1,25 @@
 {
-  // Cloudflare settings: serve this repo as a plain static site
+  // Cloudflare settings: the site's static files plus a small Worker (worker.js)
+  // that runs the Play page's board at /api/*
   "name": "jessepatete-site",
   "compatibility_date": "2026-12-01",
+  "main": "worker.js",
   "assets": {
     "directory": "./",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
   },
+  // Storage for the board's drawings
+  "kv_namespaces": [
+    { "binding": "BOARD", "id": "352cb7cf2c1540229adb2af1c1527863" }
+  ],
   // Every branch gets its own preview link
   "preview_urls": true,
-  "previews": {}
+  "previews": {
+    "kv_namespaces": [
+      { "binding": "BOARD", "id": "352cb7cf2c1540229adb2af1c1527863" }
+    ]
+  }
 }
