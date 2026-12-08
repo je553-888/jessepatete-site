@@ -53,9 +53,10 @@
       }
       function card(p, pending) {
         var box = document.createElement("div"); box.className = "item";
-        var cv = document.createElement("canvas"); cv.width = 16; cv.height = 16;
+        var n = Math.round(Math.sqrt(p.pixels.index.length));
+        var cv = document.createElement("canvas"); cv.width = n; cv.height = n;
         var c = cv.getContext("2d");
-        p.pixels.index.forEach(function (k, i) { if (k >= 0) { c.fillStyle = p.pixels.colours[k]; c.fillRect(i % 16, Math.floor(i / 16), 1, 1); } });
+        p.pixels.index.forEach(function (k, i) { if (k >= 0) { c.fillStyle = p.pixels.colours[k]; c.fillRect(i % n, Math.floor(i / n), 1, 1); } });
         var meta = document.createElement("p"); meta.className = "meta";
         meta.textContent = p.name + (p.caption ? " — " + p.caption : "") + " · " + new Date(p.at).toLocaleString();
         var bar = document.createElement("div"); bar.className = "bar";

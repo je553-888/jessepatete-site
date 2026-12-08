@@ -13,7 +13,7 @@
    Cloudflare dashboard (Worker > Settings > Variables and Secrets).
    ========================================================== */
 
-const N = 16;                       // drawings are 16 x 16
+const SIZES = [16, 32, 64];         // drawings are 16, 32 or 64 pixels square
 const MAX_NAME = 24;
 const MAX_CAPTION = 80;
 const PAGE = 24;                    // drawings per page on the board
@@ -77,7 +77,7 @@ async function createPost(request, env) {
   if (await env.BOARD.get(limitKey)) return json({ error: "One drawing a minute, please. Try again soon." }, 429);
 
   const body = await request.json().catch(() => null);
-  if (!body || !Array.isArray(body.pixels) || body.pixels.length !== N * N) return json({ error: "That drawing didn't come through." }, 400);
+  if (!body || !Array.isArray(body.pixels) || !SIZES.some((n) => n * n === body.pixels.length)) return json({ error: "That drawing didn't come through." }, 400);
   const pixels = body.pixels.map((p) => (typeof p === "string" && /^#[0-9a-f]{6}$/i.test(p) ? p.toLowerCase() : null));
   if (pixels.filter(Boolean).length < 3) return json({ error: "Draw a little more first." }, 400);
   const name = clean(body.name, MAX_NAME) || "anonymous";

@@ -1,6 +1,6 @@
 /* ==========================================================
    Play page
-   1. Workbench: 16x16 pixel drawing, saved as a PNG
+   1. Workbench: pixel drawing at 16, 32 or 64 squares, saved as a PNG
    2. Board: post a drawing (shows after Jesse approves it), and
       see everyone's approved drawings
    ========================================================== */
@@ -22,17 +22,39 @@
   var canvas = document.querySelector("[data-canvas]");
   if (!canvas) return;
   var ctx = canvas.getContext("2d");
-  var N = 16;
+  var SIZES = [16, 32, 64];
   var PALETTE = ["#000000", "#ffffff", "#7f7f7f", "#cf2a2e", "#c4317a", "#e0a526", "#efd93a", "#4f8a5b",
                  "#1d4f91", "#1f2f8c", "#5ec8e5", "#8a5a2b", "#c99a6e", "#f6f1e4", "#9b6bd1", "#2b1d14"];
-  var pixels = store("jp-bench") || new Array(N * N).fill(null);
+  // Saved drawing: {size, pixels}; older saves were a plain 16 x 16 list
+  var saved = store("jp-bench");
+  var N = 32, pixels;
+  if (Array.isArray(saved) && saved.length === 256) { N = 16; pixels = saved; }
+  else if (saved && SIZES.indexOf(saved.size) >= 0 && Array.isArray(saved.pixels) && saved.pixels.length === saved.size * saved.size) { N = saved.size; pixels = saved.pixels; }
+  else pixels = new Array(N * N).fill(null);
   var colour = PALETTE[8], tool = "pen";
 
   function draw() {
     ctx.clearRect(0, 0, N, N);
     pixels.forEach(function (c, i) { if (c) { ctx.fillStyle = c; ctx.fillRect(i % N, Math.floor(i / N), 1, 1); } });
   }
-  function save() { store("jp-bench", pixels); }
+  function save() { store("jp-bench", { size: N, pixels: pixels }); }
+
+  // Change the grid size, scaling the drawing so nothing is lost going up
+  var sizeBtns = document.querySelectorAll("[data-size]");
+  function setSize(n) {
+    if (n !== N) {
+      var next = new Array(n * n);
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+        next[y * n + x] = pixels[Math.floor(y * N / n) * N + Math.floor(x * N / n)];
+      pixels = next; N = n;
+      save();
+    }
+    canvas.width = canvas.height = N;
+    canvas.setAttribute("aria-label", "Drawing grid, " + N + " by " + N + " pixels");
+    sizeBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-size")) === N)); });
+    draw();
+  }
+  sizeBtns.forEach(function (b) { b.addEventListener("click", function () { setSize(Number(b.getAttribute("data-size"))); }); });
 
   var pal = document.querySelector("[data-palette]");
   function renderPalette() {
@@ -102,7 +124,7 @@
     pixels = new Array(N * N).fill(null); draw(); save();
   });
   document.querySelector("[data-save]").addEventListener("click", function () {
-    var big = document.createElement("canvas"), S = 32;
+    var big = document.createElement("canvas"), S = 512 / N;
     big.width = big.height = N * S;
     var b = big.getContext("2d");
     pixels.forEach(function (c, i) { if (c) { b.fillStyle = c; b.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); } });
@@ -113,15 +135,17 @@
   });
 
   renderPalette();
-  draw();
+  setSize(N);
 
   /* ---------- 2. Board ---------- */
   function paintSmall(cv, packed) {
+    var n = Math.round(Math.sqrt(packed.index.length));   // 16, 32 or 64
+    cv.width = cv.height = n;
     var c = cv.getContext("2d");
     packed.index.forEach(function (k, i) {
       if (k < 0) return;
       c.fillStyle = packed.colours[k];
-      c.fillRect(i % N, Math.floor(i / N), 1, 1);
+      c.fillRect(i % n, Math.floor(i / n), 1, 1);
     });
   }
   var board = document.querySelector("[data-board]");
@@ -134,7 +158,7 @@
       .then(function (data) {
         data.posts.forEach(function (p) {
           var fig = el("figure", "card");
-          var cv = el("canvas", "", { width: N, height: N, role: "img", "aria-label": "Pixel drawing by " + p.name });
+          var cv = el("canvas", "", { role: "img", "aria-label": "Pixel drawing by " + p.name });
           paintSmall(cv, p.pixels);
           var cap = el("figcaption");
           var nm = el("div", "card__name"); nm.textContent = p.name; cap.appendChild(nm);

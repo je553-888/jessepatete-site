@@ -6,7 +6,7 @@
   <title>Play | Jesse Patete</title>
   <meta name="description" content="Make pixel art at the workbench and post it to the board on Jesse Patete's site.">
   <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/play.css?v=4">
+  <link rel="stylesheet" href="css/play.css?v=6">
 </head>
 <body class="page page--play">
   <div class="frame">
@@ -24,10 +24,16 @@
     <main class="play">
       <!-- Pixel workbench -->
       <section class="mc mc--bench" aria-label="Workbench">
-        <p class="mc__label">Workbench <span class="mc__sub">// make a 16 × 16 pixel piece</span></p>
+        <p class="mc__label">Workbench <span class="mc__sub">// make a pixel piece</span></p>
         <div class="bench">
-          <canvas class="bench__canvas" data-canvas width="16" height="16" aria-label="Drawing grid, 16 by 16 pixels"></canvas>
+          <canvas class="bench__canvas" data-canvas width="32" height="32" aria-label="Drawing grid"></canvas>
           <div class="bench__tools">
+            <div class="bench__size" role="group" aria-label="Grid size">
+              <span>size</span>
+              <button type="button" class="mcbtn" data-size="16" aria-pressed="false">16</button>
+              <button type="button" class="mcbtn" data-size="32" aria-pressed="true">32</button>
+              <button type="button" class="mcbtn" data-size="64" aria-pressed="false">64</button>
+            </div>
             <div class="bench__palette" data-palette aria-label="Colours"></div>
             <label class="bench__custom">custom <input type="color" data-custom value="#1d4f91"></label>
             <div class="bench__btns">
@@ -70,7 +76,7 @@
     <p class="status status--version">jessepatete.com // play // ver. 0.1</p>
   </div>
 
-  <script src="js/play.js?v=3"></script>
+  <script src="js/play.js?v=4"></script>
   <script src="js/music.js?v=1"></script>
 </body>
 </html>
