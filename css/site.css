@@ -79,143 +79,82 @@
   .ach-toast.is-out { opacity: 0; }
 }
 
-/* ---------- Hotbar (js/hotbar.js) ---------- */
-.has-hotbar body:not(.home) .mainnav--small { display: none; }     /* the hotbar takes over */
-.has-hotbar body:not(.home) .frame { padding-bottom: calc(var(--pad) + 108px); }
+/* ---------- Page dock (js/hotbar.js) ---------- */
+.has-hotbar body:not(.home) .mainnav--small { display: none; }     /* the dock takes over */
+.has-hotbar body:not(.home) .frame { padding-bottom: calc(var(--pad) + 84px); }
 
-.hotbar {
-  --slot: 54px;
+.dock {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: 14px;
   z-index: 120;
   transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 5px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+  border: 1px solid var(--ink, #000);
   font-family: var(--font-mono, ui-monospace, Menlo, monospace);
 }
-.hotbar[hidden] { display: none; }
-.hotbar__slots {
-  display: flex;
-  gap: 3px;
-  padding: 5px;
-  background: #c6c6c6;
-  border: 3px solid #000;
-  box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555, 0 4px 0 rgba(0, 0, 0, 0.25);
+.dock[hidden] { display: none; }
+/* achievement progress: a thin line along the top edge */
+.dock__progress {
+  display: block;
+  height: 3px;
+  border-bottom: 1px solid var(--ink, #000);
+  background: rgba(0, 0, 0, 0.06);
 }
-.hotbar__slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--slot);
-  height: var(--slot);
-  padding: 7px;
-  background: #8b8b8b;
-  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
-  color: #fff;
-  text-decoration: none;
-}
-.hotbar__slot img,
-.hotbar__slot svg {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.45));
-  transition: transform 0.12s;
-}
-.hotbar__slot:hover,
-.hotbar__slot:focus-visible { background: #a9a9a9; outline: none; }
-.hotbar__slot:hover img, .hotbar__slot:hover svg { transform: translateY(-2px) scale(1.06); }
-.hotbar__slot[aria-current="page"] {
-  background: #a9a9a9;
-  outline: 3px solid #ffd84a;
-  outline-offset: -1px;
-  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff, 0 0 12px 2px rgba(255, 216, 74, 0.7);
-}
-.hotbar__key {
-  position: absolute;
-  top: 2px;
-  left: 5px;
-  z-index: 1;
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 1px 1px 0 #3f3f3f;
-}
-/* name on hover, in the inventory's tooltip style */
-.hotbar__slot::before {
-  content: attr(data-name);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 34px);
-  transform: translateX(-50%);
-  padding: 4px 8px;
-  font-size: 12px;
-  white-space: nowrap;
-  color: #fff;
-  background: #1a0b26;
-  border: 2px solid #4b1f8f;
-  box-shadow: 0 0 0 2px #1a0b26;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-.hotbar__slot:hover::before,
-.hotbar__slot:focus-visible::before { opacity: 1; }
-
-/* XP bar: fills as achievements unlock */
-.hotbar__xp {
-  position: relative;
-  width: calc(100% - 10px);
-  height: 7px;
-  background: #1f1f1f;
-  border: 2px solid #000;
-}
-.hotbar__fill {
+.dock__fill {
   display: block;
   height: 100%;
   width: 0;
-  background: linear-gradient(180deg, #b6f25a, #6fbf2b 60%, #4b8f1a);
+  background: var(--ink, #000);
   transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.hotbar__level {
-  position: absolute;
-  left: 50%;
-  bottom: 5px;
-  transform: translateX(-50%);
-  font-size: 13px;
-  font-weight: 700;
-  color: #8be04a;
-  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
+.dock__items { display: flex; }
+.dock__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 64px;
+  padding: 7px 10px 6px;
+  color: var(--ink, #000);
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
 }
-/* the current page's name, shown for a moment like a held item */
-.hotbar__held {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 20px);
-  margin: 0;
-  transform: translateX(-50%);
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: #fff;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  opacity: 0;
-  pointer-events: none;
+.dock__item + .dock__item { border-left: 1px solid var(--ink, #000); }
+.dock__item img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border: 1px solid var(--ink, #000);
+  background: #fff;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.hotbar__held.is-shown { animation: held 1.6s ease both; }
-@keyframes held { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.dock__item img[src$=".svg"] { object-fit: contain; padding: 3px; }
+.dock__label { font-size: 11px; letter-spacing: 0.04em; line-height: 1; white-space: nowrap; text-transform: lowercase; }
+.dock__key { margin-right: 4px; opacity: 0.45; }
+.dock__item:hover,
+.dock__item:focus-visible { background: rgba(0, 0, 0, 0.07); outline: none; }
+.dock__item:hover img,
+.dock__item:focus-visible img { transform: translateY(-3px); }
+.dock__item[aria-current="page"] { background: var(--ink, #000); color: var(--paper, #fff); }
+.dock__item[aria-current="page"] img { border-color: var(--paper, #fff); }
 
 @media (max-width: 700px) {
-  .hotbar { --slot: 46px; bottom: 10px; }
-  .hotbar__slot { padding: 6px; }
-  .hotbar__slot::before { display: none; }       /* no hover on phones */
-  .has-hotbar body:not(.home) .frame { padding-bottom: calc(var(--pad) + 96px); }
+  .dock { bottom: 10px; }
+  .dock__item { min-width: 0; padding: 6px 7px 5px; gap: 4px; }
+  .dock__item img { width: 30px; height: 30px; }
+  .dock__label { font-size: 10px; }
+  .dock__key { display: none; }                     /* no number keys on phones */
+  .has-hotbar body:not(.home) .frame { padding-bottom: calc(var(--pad) + 76px); }
 }
 @media (max-width: 400px) {
-  .hotbar { --slot: 42px; left: calc(50% - 22px); }  /* leave room for the music button */
+  .dock { left: calc(50% - 22px); }                 /* leave room for the music button */
+  .dock__item { padding: 6px 5px 5px; }
+  .dock__item img { width: 26px; height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hotbar__held.is-shown { animation: none; opacity: 0; }
+  .dock__item img { transition: none; }
 }
