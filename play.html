@@ -6,7 +6,8 @@
   <title>Play | Jesse Patete</title>
   <meta name="description" content="Make pixel art at the workbench and post it to the board on Jesse Patete's site.">
   <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/play.css?v=6">
+  <link rel="stylesheet" href="css/site.css?v=1">
+  <link rel="stylesheet" href="css/play.css?v=7">
 </head>
 <body class="page page--play">
   <div class="frame">
@@ -63,6 +64,12 @@
         <p class="board__empty" data-board-empty>No drawings yet. Be the first!</p>
         <button type="button" class="mcbtn" data-board-more hidden>Load more</button>
       </section>
+
+      <!-- Achievements: filled in by js/achievements.js -->
+      <section class="mc mc--ach" aria-label="Achievements">
+        <p class="mc__label">Achievements <span class="mc__sub">// <span data-achievements-count>0 of 10</span></span></p>
+        <div class="achs" data-achievements></div>
+      </section>
     </main>
 
     <nav class="mainnav mainnav--small" aria-label="Main">
@@ -76,7 +83,9 @@
     <p class="status status--version">jessepatete.com // play // ver. 0.1</p>
   </div>
 
-  <script src="js/play.js?v=4"></script>
-  <script src="js/music.js?v=1"></script>
+  <script src="js/play.js?v=5"></script>
+  <script src="js/music.js?v=2"></script>
+  <script src="js/achievements.js?v=1"></script>
+  <script src="js/nav.js?v=1"></script>
 </body>
 </html>

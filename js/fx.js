@@ -5,6 +5,8 @@
    ========================================================== */
 (function () {
   "use strict";
+  if (window.__jpFx) return;          // set up once; it works for every page
+  window.__jpFx = true;
   var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!fine || calm) return;

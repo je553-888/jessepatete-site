@@ -7,6 +7,10 @@
    ========================================================== */
 (function () {
   "use strict";
+  // Runs once: with page-to-page navigation (js/nav.js) the music keeps
+  // playing while the rest of the page changes around it
+  if (window.__jpMusic) return;
+  window.__jpMusic = true;
   var SRC = "/audio/site-loop.mp3";
   var VOLUME = 0.5;
 
@@ -33,6 +37,7 @@
   var btn = document.createElement("button");
   btn.type = "button";
   btn.className = "music-btn";
+  btn.setAttribute("data-persist", "");
   btn.innerHTML = '<span aria-hidden="true">&#9835;</span>';
   document.body.appendChild(btn);
 
@@ -50,10 +55,12 @@
     if (loading) return loading;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return Promise.reject(new Error("no audio"));
-    ctx = new AC();
-    gain = ctx.createGain();
-    gain.gain.value = 0;
-    gain.connect(ctx.destination);
+    if (!ctx) {
+      ctx = new AC();
+      gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+    }
     loading = fetch(SRC)
       .then(function (r) { return r.arrayBuffer(); })
       .then(function (data) {
@@ -113,8 +120,75 @@
     on = !on;
     set("jp-music", on ? "on" : "off");
     label();
-    if (on) play(); else stop();
+    if (on) { play(); document.dispatchEvent(new CustomEvent("jp:music-on")); }
+    else stop();
   });
+
+  /* ---------- Sound effects (only while the music is on) ---------- */
+  var sfx = null;
+  function sfxOut() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    if (!sfx) {
+      // a short echo gives the sparkle a shimmering tail
+      sfx = ctx.createGain();
+      sfx.gain.value = 0.55;
+      var hp = ctx.createBiquadFilter();
+      hp.type = "highpass"; hp.frequency.value = 900;
+      var delay = ctx.createDelay(1);
+      delay.delayTime.value = 0.11;
+      var fb = ctx.createGain(); fb.gain.value = 0.32;
+      var wet = ctx.createGain(); wet.gain.value = 0.35;
+      sfx.connect(hp);
+      hp.connect(ctx.destination);
+      hp.connect(delay);
+      delay.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(ctx.destination);
+    }
+    return sfx;
+  }
+  function ping(out, freq, at, len, vol, type) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, at);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g); g.connect(out);
+    o.start(at); o.stop(at + len + 0.05);
+  }
+  window.JPSound = {
+    // Item pickup: a quick run of high, bell-like twinkles
+    sparkle: function () {
+      if (!on) return;
+      var out = sfxOut(); if (!out) return;
+      var t = ctx.currentTime + 0.02;
+      var notes = [1568, 2093, 2349, 2637, 3136, 3520, 4186];
+      for (var i = 0; i < 6; i++) {
+        var f = notes[Math.min(notes.length - 1, i + Math.floor(Math.random() * 2))] * (1 + (Math.random() - 0.5) * 0.01);
+        ping(out, f, t + i * 0.042, 0.32, 0.07 - i * 0.006, "sine");
+        ping(out, f * 2.01, t + i * 0.042, 0.12, 0.018, "triangle");
+      }
+    },
+    // Achievement: two warm bell notes, then a little sparkle
+    chime: function () {
+      if (!on) return;
+      var out = sfxOut(); if (!out) return;
+      var t = ctx.currentTime + 0.02;
+      ping(out, 1568, t, 0.7, 0.08, "sine");
+      ping(out, 3136, t, 0.35, 0.02, "sine");
+      ping(out, 2093, t + 0.13, 0.9, 0.08, "sine");
+      ping(out, 4186, t + 0.13, 0.4, 0.02, "sine");
+      for (var i = 0; i < 4; i++) ping(out, 2637 * Math.pow(1.122, i), t + 0.3 + i * 0.05, 0.25, 0.03, "sine");
+    }
+  };
 
   // Remember where the song was when leaving the page
   window.addEventListener("pagehide", function () { if (source) sset("jp-music-pos", String(position())); });
