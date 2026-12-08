@@ -147,3 +147,34 @@
 [data-board-more] { margin-top: 12px; }
 
 [hidden] { display: none !important; }
+
+/* ---------- Achievements list ---------- */
+.mc--ach { width: min(100%, 980px); }
+.achs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.ach {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: #8b8b8b;
+  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
+  color: #e6e6e6;
+}
+.ach.is-done { background: #6f6f6f; color: #fff; }
+.ach__icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: #c6c6c6;
+  box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555;
+}
+.ach__icon svg { width: 26px; height: 26px; }
+.ach__name { display: block; font-size: 13px; font-weight: 700; text-shadow: 1px 1px 0 #3f3f3f; }
+.ach.is-done .ach__name { color: #ffd84a; }
+.ach__desc { display: block; font-size: 11px; line-height: 1.35; text-shadow: 1px 1px 0 #3f3f3f; }
