@@ -294,3 +294,18 @@ a { color: inherit; }
   .tile__name { font-size: 22px; }
   .tile__meta { font-size: 11px; }
 }
+
+/* ==========================================================
+   Page colours (each page gets its own light tint)
+   ========================================================== */
+.page .frame { background: var(--page-tint, transparent); }
+.page--contact   { --page-tint: #f9dfe8; }  /* light pink */
+.page--about     { --page-tint: #dcebf9; }  /* light blue */
+.page--work      { --page-tint: #dfe9d9; }  /* light sage */
+/* Thesis stays white. Work categories got picked at random: */
+body[data-category="photo"]     { --page-tint: #d9f2e6; }  /* mint */
+body[data-category="relief"]    { --page-tint: #eaf3d3; }  /* pistachio */
+body[data-category="serigraph"] { --page-tint: #d7eff2; }  /* aqua */
+body[data-category="intaglio"]  { --page-tint: #fde8cc; }  /* apricot */
+body[data-category="sculpture"] { --page-tint: #fbf3cf; }  /* butter */
+body[data-category="video"]     { --page-tint: #f1def3; }  /* lilac */
