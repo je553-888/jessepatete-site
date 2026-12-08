@@ -67,11 +67,14 @@
   // Lean the whole spiral toward the mouse (computers only)
   if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    // stop listening when the visitor moves to another page (js/nav.js)
+    var ac = window.AbortController ? new AbortController() : null;
+    document.addEventListener("jp:leave", function () { if (ac) ac.abort(); if (raf) cancelAnimationFrame(raf); }, { once: true });
     window.addEventListener("pointermove", function (e) {
       tx = (e.clientX / window.innerWidth - 0.5) * 2;   // -1..1
       ty = (e.clientY / window.innerHeight - 0.5) * 2;
       if (!raf) raf = requestAnimationFrame(tick);
-    }, { passive: true });
+    }, ac ? { passive: true, signal: ac.signal } : { passive: true });
     function tick() {
       cx += (tx - cx) * 0.08;
       cy += (ty - cy) * 0.08;

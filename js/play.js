@@ -193,7 +193,7 @@
     })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
-        if (res.ok) { say("Sent! It'll show on the board once Jesse approves it.", "is-ok"); captionIn.value = ""; }
+        if (res.ok) { say("Sent! It'll show on the board once Jesse approves it.", "is-ok"); captionIn.value = ""; document.dispatchEvent(new CustomEvent("jp:posted")); }
         else say(res.d.error || "That didn't post. Try again.", "is-bad");
       })
       .catch(function () { say("That didn't post. Check your connection and try again.", "is-bad"); })

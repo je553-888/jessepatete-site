@@ -10,13 +10,29 @@
 
   // Shared hover tilt + shine
   (function loadFx() {
-    var l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = "css/fx.css?v=1";
-    document.head.appendChild(l);
-    var s = document.createElement("script");
-    s.src = "js/fx.js?v=1"; s.defer = true;
-    document.body.appendChild(s);
+    var l = document.querySelector('link[href*="css/fx.css"]');
+    if (!l) {
+      l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = "css/fx.css?v=1";
+      document.head.appendChild(l);
+    }
+    l.setAttribute("data-keep", "");            // shared by several pages
+    if (!window.__jpFx) {
+      var s = document.createElement("script");
+      s.src = "js/fx.js?v=2"; s.defer = true;
+      document.body.appendChild(s);
+    }
   })();
+
+  // Listeners on the window/document are removed when the visitor
+  // moves to another page (js/nav.js swaps pages without reloading)
+  var ac = window.AbortController ? new AbortController() : null;
+  var opts = ac ? { signal: ac.signal } : false;
+  document.addEventListener("jp:leave", function () { if (ac) ac.abort(); }, { once: true });
+
+  // Print studio: how each kind of print is "printed" when it opens
+  var STUDIO = { relief: "brayer", serigraph: "squeegee", intaglio: "wipe", photo: "develop" };
+  var INKS = ["#c4317a", "#1d4f91", "#e0a526", "#cf2a2e", "#4f8a5b", "#5ec8e5"];
 
   var category = document.body.getAttribute("data-category");
   var medium = document.body.getAttribute("data-medium") || "";
@@ -73,6 +89,14 @@
     back.setAttribute("aria-hidden", "true");
     sheet.appendChild(front);
     sheet.appendChild(back);
+    var studio = STUDIO[category], tool = null;
+    if (studio) {
+      sheet.classList.add("sheet--" + studio);
+      tool = document.createElement("div");
+      tool.className = "studio studio--" + studio;
+      tool.setAttribute("aria-hidden", "true");
+      front.appendChild(tool);
+    }
     el.stage.appendChild(sheet);
     el.img.hidden = false;
 
@@ -91,7 +115,7 @@
     flipBtn.addEventListener("click", function () { flip(); });
 
     setupDrag();
-    window.addEventListener("resize", sizeSheet);
+    window.addEventListener("resize", sizeSheet, opts);
   }
 
   function setRot(animate) {
@@ -99,9 +123,29 @@
     sheet.style.transform = "rotateX(" + rotX.toFixed(2) + "deg) rotateY(" + rotY.toFixed(2) + "deg)";
   }
   function flip() {
+    document.dispatchEvent(new CustomEvent("jp:flip"));
     rotY = Math.round(rotY / 180) * 180 + 180;
     rotX = 0;
     setRot(true);
+  }
+  // Play the print-studio effect once the new image is ready
+  var printToken = 0;
+  function printIt() {
+    if (!tool || calm) return;
+    var token = ++printToken;
+    if (studio === "squeegee") tool.style.setProperty("--ink", INKS[Math.floor(Math.random() * INKS.length)]);
+    sheet.classList.remove("is-printing");
+    sheet.classList.add("is-waiting");
+    function go() {
+      if (token !== printToken) return;
+      sheet.classList.remove("is-waiting");
+      void sheet.offsetWidth;                 // restart the animation
+      sheet.classList.add("is-printing");
+    }
+    var timer = setTimeout(go, 2500);         // never wait too long
+    var done = function () { clearTimeout(timer); go(); };
+    if (el.img.decode) el.img.decode().then(done, done);
+    else if (el.img.complete) done(); else el.img.onload = done;
   }
   function sizeSheet() {
     if (!sheet || current < 0) return;
@@ -196,6 +240,10 @@
     var shot = work.views[view];
 
     buttons.forEach(function (b, n) { b.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+    if (fromClick) {
+      document.dispatchEvent(new CustomEvent("jp:pickup"));
+      if (window.JPSound) window.JPSound.sparkle();
+    }
 
     el.empty.hidden = true;
     el.info.hidden = false;
@@ -225,6 +273,7 @@
       el.img.alt = work.title + (work.views.length > 1 ? ", view " + (view + 1) : "");
       el.open.href = fullUrl(shot);
       el.open.textContent = "Open full size ↗";
+      if (sheet) printIt();
     }
 
     if (sheet) {
@@ -277,7 +326,7 @@
     else if (e.key === "ArrowDown") { select((current + 1) % works.length, 0); buttons[current].focus(); e.preventDefault(); }
     else if (e.key === "ArrowUp") { select((current - 1 + works.length) % works.length, 0); buttons[current].focus(); e.preventDefault(); }
     else if ((e.key === "f" || e.key === "F") && sheet) { flip(); }
-  });
+  }, opts);
 
   // Status counter
   var count = document.querySelector("[data-count]");
