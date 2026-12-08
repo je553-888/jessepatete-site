@@ -339,3 +339,20 @@
 @media (prefers-reduced-motion: reduce) {
   .cell[aria-pressed="true"] { animation: none; }
 }
+
+/* Items float gently up and down in their slots, each a little out of
+   step with its neighbours. Uses `translate` so the hover lift still works. */
+.cell img { animation: item-bob 2.8s ease-in-out infinite alternate; }
+.cell:nth-child(7n+2) img { animation-delay: -0.5s; animation-duration: 3.1s; }
+.cell:nth-child(7n+3) img { animation-delay: -1.2s; animation-duration: 2.6s; }
+.cell:nth-child(7n+4) img { animation-delay: -1.9s; animation-duration: 3.3s; }
+.cell:nth-child(7n+5) img { animation-delay: -0.8s; animation-duration: 2.9s; }
+.cell:nth-child(7n+6) img { animation-delay: -2.4s; animation-duration: 2.7s; }
+.cell:nth-child(7n+7) img { animation-delay: -1.5s; animation-duration: 3.2s; }
+@keyframes item-bob {
+  from { translate: 0 2px; }
+  to   { translate: 0 -3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell img { animation: none; }
+}
