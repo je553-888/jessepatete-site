@@ -309,3 +309,5 @@ body[data-category="serigraph"] { --page-tint: #d7eff2; }  /* aqua */
 body[data-category="intaglio"]  { --page-tint: #fde8cc; }  /* apricot */
 body[data-category="sculpture"] { --page-tint: #fbf3cf; }  /* butter */
 body[data-category="video"]     { --page-tint: #f1def3; }  /* lilac */
+/* Let the colour show through: the collage prints over it like ink */
+.page:not(.page--thesis) .screen__bg--soft { opacity: 0.3; mix-blend-mode: multiply; }
