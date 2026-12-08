@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Play | Jesse Patete</title>
-  <meta name="description" content="Dress your character, browse Jesse Patete's work like an inventory, and make pixel art at the workbench.">
+  <meta name="description" content="Browse Jesse Patete's work like an inventory, make pixel art at the workbench and post it to the board.">
   <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/play.css?v=2">
+  <link rel="stylesheet" href="css/play.css?v=3">
 </head>
 <body class="page page--play">
   <div class="frame">
@@ -25,35 +25,6 @@
       <!-- The inventory window -->
       <section class="mc" aria-label="Inventory">
         <div class="mc__top">
-          <!-- Character colours: each slot is a colour picker -->
-          <div class="mc__gear" aria-label="Character colours">
-            <label class="slot slot--gear" data-tip="Skin">
-              <span class="gear-icon gear-icon--head" aria-hidden="true"></span>
-              <input type="color" data-part="skin" aria-label="Skin colour">
-            </label>
-            <label class="slot slot--gear" data-tip="Hair">
-              <span class="gear-icon gear-icon--hair" aria-hidden="true"></span>
-              <input type="color" data-part="hair" aria-label="Hair colour">
-            </label>
-            <label class="slot slot--gear" data-tip="Shirt">
-              <span class="gear-icon gear-icon--shirt" aria-hidden="true"></span>
-              <input type="color" data-part="shirt" aria-label="Shirt colour">
-            </label>
-            <label class="slot slot--gear" data-tip="Pants">
-              <span class="gear-icon gear-icon--pants" aria-hidden="true"></span>
-              <input type="color" data-part="pants" aria-label="Pants colour">
-            </label>
-            <button type="button" class="slot slot--dice" data-shuffle data-tip="Random colours" aria-label="Random colours">
-              <span aria-hidden="true">?</span>
-            </button>
-          </div>
-
-          <div class="mc__char" data-char-box>
-            <div class="avatar" data-avatar aria-hidden="true"></div>
-            <p class="mc__hint">pick colours on the left</p>
-          </div>
-
-
           <div class="mc__craft">
             <p class="mc__label">Crafting</p>
             <div class="craft">
@@ -90,9 +61,25 @@
               <button type="button" class="mcbtn" data-clear>Clear</button>
               <button type="button" class="mcbtn" data-save>Save PNG</button>
             </div>
-            <p class="bench__note">Posting to a public board is coming next.</p>
           </div>
         </div>
+        <form class="post" data-post-form>
+          <p class="mc__label">Post it to the board</p>
+          <div class="post__fields">
+            <label>name <input type="text" name="name" maxlength="24" placeholder="anonymous" autocomplete="nickname"></label>
+            <label>caption <input type="text" name="caption" maxlength="80" placeholder="optional"></label>
+            <button type="submit" class="mcbtn mcbtn--go">Post</button>
+          </div>
+          <p class="post__msg" data-post-msg aria-live="polite">Drawings appear on the board once Jesse approves them.</p>
+        </form>
+      </section>
+
+      <!-- The board: approved drawings -->
+      <section class="mc mc--board" aria-label="Board">
+        <p class="mc__label">Board <span class="mc__sub">// pixel pieces by visitors</span></p>
+        <div class="board" data-board></div>
+        <p class="board__empty" data-board-empty>No drawings yet. Be the first!</p>
+        <button type="button" class="mcbtn" data-board-more hidden>Load more</button>
       </section>
     </main>
 
@@ -127,6 +114,7 @@
   <script src="data/intaglio.js?v=1"></script>
   <script src="data/sculpture.js?v=1"></script>
   <script src="data/video.js?v=2"></script>
-  <script src="js/play.js?v=1"></script>
+  <script src="js/play.js?v=2"></script>
+  <script src="js/music.js?v=1"></script>
 </body>
 </html>

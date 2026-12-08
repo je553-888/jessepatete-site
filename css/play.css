@@ -1,8 +1,7 @@
 /* ==========================================================
    Play page: an inventory window inspired by block-game menus.
-   Original character (not any game's), colour slots, a crafting
-   grid that shows a piece's views, a hotbar of categories, and a
-   16x16 pixel workbench.
+   A crafting grid that shows a piece's views, a hotbar of
+   categories, a 16x16 pixel workbench, and the visitors' board.
    ========================================================== */
 
 .page--play { --page-tint: #ece8f8; }   /* light lavender */
@@ -80,153 +79,11 @@
   pointer-events: none;
 }
 
-/* ---------- Top half: gear, character, crafting ---------- */
-.mc__top {
-  display: grid;
-  grid-template-columns: var(--u) calc(var(--u) * 3) 1fr;
-  gap: 8px;
-  align-items: start;
-}
-.mc__gear { display: grid; gap: 4px; }
-
-/* Colour slots: the swatch fills the slot behind a faint outline icon */
-.slot--gear input[type="color"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.slot--gear { background: var(--swatch, #8b8b8b); }
-.slot--gear:hover { filter: brightness(1.1); }
-.gear-icon {
-  width: 70%;
-  height: 70%;
-  background: rgba(0, 0, 0, 0.28);
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
-}
-.gear-icon--head  { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2h10v12H3z' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3C/svg%3E"); }
-.gear-icon--hair  { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 9V4l3-2h6l3 2v5h-2V5H4v4z'/%3E%3C/svg%3E"); }
-.gear-icon--shirt { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 2 1 5l2 3 2-1v7h6V7l2 1 2-3-4-3H9a1 1 0 0 1-2 0z'/%3E%3C/svg%3E"); }
-.gear-icon--pants { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2h10v13H9.5L8 7l-1.5 8H3z'/%3E%3C/svg%3E"); }
-
-.slot--dice span {
-  font-size: calc(var(--u) * 0.5);
-  font-weight: 700;
-  text-shadow: 2px 2px 0 #3f3f3f;
-}
-
-/* Character window */
-.mc__char {
-  position: relative;
-  height: calc(var(--u) * 5 + 16px);
-  background: #000;
-  box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff;
-  perspective: 700px;
-  overflow: hidden;
-}
-.mc__hint {
-  position: absolute;
-  left: 6px;
-  bottom: 4px;
-  margin: 0;
-  font-size: 10px;
-  color: #777;
-}
-
-/* ---------- The character: boxes built in js/play.js ---------- */
-.avatar {
-  --px: calc(var(--u) * 0.135);         /* one "pixel" of the character */
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--px) * 16);
-  height: calc(var(--px) * 26);
-  margin: calc(var(--px) * -13) 0 0 calc(var(--px) * -8);
-  transform-style: preserve-3d;
-  transform: rotateY(var(--body-y, 0deg));
-  transition: transform 0.12s linear;
-  --skin: #f0c8a0;
-  --hair: #5a3a8c;
-  --shirt: #e0a526;
-  --pants: #1d4f91;
-}
-.part {
-  position: absolute;
-  transform-style: preserve-3d;
-}
-.part--head {
-  transform-origin: 50% 100%;
-  transform: rotateY(var(--head-y, 0deg)) rotateX(var(--head-x, 0deg));
-  transition: transform 0.1s linear;
-}
-.part--arm-r { transform-origin: 50% 8%; animation: sway 3.2s ease-in-out infinite alternate; }
-.part--arm-l { transform-origin: 50% 8%; animation: sway 3.2s ease-in-out infinite alternate-reverse; }
-@keyframes sway { from { transform: rotateX(-5deg); } to { transform: rotateX(5deg); } }
-
-.face {
-  position: absolute;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-/* Shading so the sides read as 3D */
-.face--right, .face--left { filter: brightness(0.82); }
-.face--bottom { filter: brightness(0.7); }
-.face--top { filter: brightness(1.08); }
-
-/* Head faces: a bowl cut (top, back, upper sides) and a fringe */
-.part--head .face { background: var(--skin); }
-.part--head .face--top,
-.part--head .face--back { background: var(--hair); }
-.part--head .face--left,
-.part--head .face--right { background: linear-gradient(var(--hair) 0 50%, var(--skin) 50%); }
-.part--head .face--front { background: var(--skin); }
-.fringe {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 40%;
-  background: var(--hair);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 80% 70%, 60% 100%, 40% 70%, 20% 100%, 0 75%);
-}
-.eye, .cheek, .mouth { position: absolute; }
-.eye {
-  top: 50%;
-  width: 10%;
-  height: 20%;
-  background: #1b1630;
-}
-.eye--r { left: 25%; }
-.eye--l { right: 25%; }
-.cheek {
-  top: 72%;
-  width: 20%;
-  height: 10%;
-  background: rgba(230, 90, 110, 0.45);
-}
-.cheek--r { left: 5%; }
-.cheek--l { right: 5%; }
-.mouth {
-  top: 78%;
-  left: 45%;
-  width: 10%;
-  height: 8%;
-  background: rgba(0, 0, 0, 0.45);
-}
-/* Shirt with short sleeves, pants with shoes */
-.part--body .face { background: var(--shirt); }
-.part--arm-r .face,
-.part--arm-l .face { background: linear-gradient(var(--shirt) 0 78%, var(--skin) 78%); }
-.part--arm-r .face--top, .part--arm-l .face--top { background: var(--shirt); }
-.part--arm-r .face--bottom, .part--arm-l .face--bottom { background: var(--skin); }
-.part--leg-r .face,
-.part--leg-l .face { background: linear-gradient(var(--pants) 0 72%, #2e2e2e 72%); }
-.part--leg-r .face--top, .part--leg-l .face--top { background: var(--pants); }
-.part--leg-r .face--bottom, .part--leg-l .face--bottom { background: #2e2e2e; }
+/* ---------- Top: crafting ---------- */
+.mc__top { display: block; }
 
 /* ---------- Crafting ---------- */
-.mc__craft { padding-left: 6px; }
+.mc__craft { padding: 0; }
 .craft {
   display: flex;
   align-items: center;
@@ -397,8 +254,6 @@
 /* ---------- Phones ---------- */
 @media (max-width: 700px) {
   .mc { --u: calc((100vw - 2 * var(--pad) - 34px) / 9); padding: 10px; }
-  .mc__top { grid-template-columns: var(--u) 1fr; }
-  .mc__craft { grid-column: 1 / -1; padding: 6px 0 0; }
   .bench { grid-template-columns: 1fr; }
   .bench__canvas { width: min(100%, 320px); height: auto; aspect-ratio: 1; }
   .lightbox__win { grid-template-columns: 1fr; }
@@ -408,8 +263,51 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .part--arm-r, .part--arm-l, .slot--out:not(:disabled) { animation: none; }
-  .avatar, .part--head { transition: none; }
+  .slot--out:not(:disabled) { animation: none; }
 }
+
+/* ---------- Posting + board ---------- */
+.post { margin-top: 16px; padding-top: 12px; border-top: 2px solid #8b8b8b; }
+.post__fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.post__fields label { display: grid; gap: 3px; font-size: 11px; }
+.post__fields input {
+  width: 170px;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 13px;
+  color: #fff;
+  background: #000;
+  border: 2px solid #a0a0a0;
+}
+.post__fields input:focus { outline: 2px solid #ffd84a; }
+.mcbtn--go { background: #4f8a5b; }
+.post__msg { margin: 8px 0 0; font-size: 11px; color: #444; }
+.post__msg.is-ok { color: #2f6b3a; font-weight: 700; }
+.post__msg.is-bad { color: #a0262a; font-weight: 700; }
+
+.mc--board { width: min(100%, 980px); }
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.card {
+  margin: 0;
+  padding: 8px;
+  background: #8b8b8b;
+  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
+  color: #fff;
+}
+.card canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  background: repeating-conic-gradient(#d8d8d8 0 25%, #f0f0f0 0 50%) 0 0 / 25% 25%;
+}
+.card figcaption { margin-top: 6px; font-size: 11px; line-height: 1.35; text-shadow: 1px 1px 0 #3f3f3f; overflow-wrap: anywhere; }
+.card__name { font-weight: 700; }
+.board__empty { margin: 4px 0 0; font-size: 12px; }
+[data-board-more] { margin-top: 12px; }
 
 [hidden] { display: none !important; }

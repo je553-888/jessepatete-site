@@ -1,16 +1,16 @@
 /* ==========================================================
    Play page
-   1. Character: built from 3D boxes; colours come from the four
-      gear slots and are remembered on this device; looks at the mouse
+   (1. was the character, now removed)
    2. Inventory: every piece from every category, hotbar filters
    3. Crafting: pick a piece and its views fill the 2x2 grid;
       the result slot (or any view) opens the big viewer
    4. Workbench: 16x16 pixel drawing, saved as a PNG
+   5. Board: post a drawing (shows after Jesse approves it), and
+      see everyone's approved drawings
    ========================================================== */
 (function () {
   "use strict";
 
-  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var IMG = "/images/";
   function thumb(v) { return v.yt ? "https://i.ytimg.com/vi/" + v.yt + "/hqdefault.jpg" : IMG + v.id + "_rw_600.webp"; }
   function full(v) { return IMG + v.id + "_rw_" + v.fs + ".webp"; }
@@ -49,102 +49,6 @@
   document.querySelectorAll("[data-tip]").forEach(function (n) {
     withTip(n, function () { return n.getAttribute("data-tip"); });
   });
-
-  /* ---------- 1. Character ---------- */
-  var avatar = document.querySelector("[data-avatar]");
-  var DEFAULT = { skin: "#f0c8a0", hair: "#5a3a8c", shirt: "#e0a526", pants: "#1d4f91" };
-  var colours = Object.assign({}, DEFAULT, store("jp-character") || {});
-
-  // A box of w x h x d character pixels at (x, y)
-  function box(name, x, y, w, h, d) {
-    var b = el("div", "part part--" + name);
-    function px(n) { return "calc(var(--px) * " + n + ")"; }
-    b.style.left = px(x); b.style.top = px(y); b.style.width = px(w); b.style.height = px(h);
-    var faces = {
-      front:  [w, h, "translateZ(" + px(d / 2) + ")"],
-      back:   [w, h, "rotateY(180deg) translateZ(" + px(d / 2) + ")"],
-      right:  [d, h, "rotateY(90deg) translateZ(" + px(w / 2) + ")"],
-      left:   [d, h, "rotateY(-90deg) translateZ(" + px(w / 2) + ")"],
-      top:    [w, d, "rotateX(90deg) translateZ(" + px(h / 2) + ")"],
-      bottom: [w, d, "rotateX(-90deg) translateZ(" + px(h / 2) + ")"]
-    };
-    Object.keys(faces).forEach(function (k) {
-      var f = el("div", "face face--" + k), s = faces[k];
-      f.style.width = px(s[0]); f.style.height = px(s[1]);
-      f.style.left = px((w - s[0]) / 2); f.style.top = px((h - s[1]) / 2);
-      f.style.transform = s[2];
-      b.appendChild(f);
-    });
-    avatar.appendChild(b);
-    return b;
-  }
-  if (avatar) {
-    // Chunky proportions: big head, short body
-    var head = box("head", 3, 0, 10, 10, 10);
-    var front = head.querySelector(".face--front");
-    ["fringe", "eye eye--r", "eye eye--l", "cheek cheek--r", "cheek cheek--l", "mouth"].forEach(function (c) {
-      front.appendChild(el("span", c));
-    });
-    box("body", 4, 10, 8, 9, 5);
-    box("arm-r", 1, 10, 3, 9, 4);
-    box("arm-l", 12, 10, 3, 9, 4);
-    box("leg-r", 4, 19, 4, 7, 4);
-    box("leg-l", 8, 19, 4, 7, 4);
-  }
-
-  var pickers = document.querySelectorAll("[data-part]");
-  function paint() {
-    Object.keys(colours).forEach(function (k) { if (avatar) avatar.style.setProperty("--" + k, colours[k]); });
-    pickers.forEach(function (p) {
-      var k = p.getAttribute("data-part");
-      p.value = colours[k];
-      p.parentNode.style.setProperty("--swatch", colours[k]);
-    });
-  }
-  pickers.forEach(function (p) {
-    p.addEventListener("input", function () {
-      colours[p.getAttribute("data-part")] = p.value;
-      paint(); store("jp-character", colours);
-    });
-  });
-  var shuffle = document.querySelector("[data-shuffle]");
-  if (shuffle) shuffle.addEventListener("click", function () {
-    function hsl(h, s, l) {
-      l /= 100; var a = s * Math.min(l, 1 - l) / 100;
-      function f(n) { var k = (n + h / 30) % 12; var c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1); return Math.round(255 * c).toString(16).padStart(2, "0"); }
-      return "#" + f(0) + f(8) + f(4);
-    }
-    var r = Math.random;
-    colours = {
-      skin: hsl(20 + r() * 20, 30 + r() * 40, 25 + r() * 55),
-      hair: hsl(r() * 360, r() * 70, 10 + r() * 60),
-      shirt: hsl(r() * 360, 45 + r() * 45, 35 + r() * 30),
-      pants: hsl(r() * 360, 30 + r() * 50, 20 + r() * 30)
-    };
-    paint(); store("jp-character", colours);
-  });
-  paint();
-
-  // Look at the mouse
-  var charBox = document.querySelector("[data-char-box]");
-  if (avatar && charBox && !calm) {
-    var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
-    window.addEventListener("pointermove", function (e) {
-      var r = charBox.getBoundingClientRect();
-      var dx = e.clientX - (r.left + r.width / 2);
-      var dy = e.clientY - (r.top + r.height * 0.28);
-      tx = Math.max(-1, Math.min(1, dx / (window.innerWidth * 0.45)));
-      ty = Math.max(-1, Math.min(1, dy / (window.innerHeight * 0.45)));
-      if (!raf) raf = requestAnimationFrame(tick);
-    }, { passive: true });
-    function tick() {
-      cx += (tx - cx) * 0.18; cy += (ty - cy) * 0.18;
-      avatar.style.setProperty("--body-y", (cx * 28).toFixed(1) + "deg");
-      avatar.style.setProperty("--head-y", (cx * 32).toFixed(1) + "deg");
-      avatar.style.setProperty("--head-x", (-cy * 30).toFixed(1) + "deg");
-      raf = (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002) ? requestAnimationFrame(tick) : 0;
-    }
-  }
 
   /* ---------- 2. Inventory ---------- */
   var CATS = [
@@ -378,4 +282,65 @@
 
   renderPalette();
   draw();
+
+  /* ---------- 5. Board ---------- */
+  function paintSmall(cv, packed) {
+    var c = cv.getContext("2d");
+    packed.index.forEach(function (k, i) {
+      if (k < 0) return;
+      c.fillStyle = packed.colours[k];
+      c.fillRect(i % N, Math.floor(i / N), 1, 1);
+    });
+  }
+  var board = document.querySelector("[data-board]");
+  var empty = document.querySelector("[data-board-empty]");
+  var more = document.querySelector("[data-board-more]");
+  var cursor = null;
+  function loadBoard(next) {
+    fetch("/api/posts" + (next ? "?cursor=" + encodeURIComponent(next) : ""))
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (data) {
+        data.posts.forEach(function (p) {
+          var fig = el("figure", "card");
+          var cv = el("canvas", "", { width: N, height: N, role: "img", "aria-label": "Pixel drawing by " + p.name });
+          paintSmall(cv, p.pixels);
+          var cap = el("figcaption");
+          var nm = el("div", "card__name"); nm.textContent = p.name; cap.appendChild(nm);
+          if (p.caption) { var t = el("div"); t.textContent = p.caption; cap.appendChild(t); }
+          fig.appendChild(cv); fig.appendChild(cap);
+          board.appendChild(fig);
+        });
+        empty.hidden = board.children.length > 0;
+        cursor = data.cursor;
+        more.hidden = !cursor;
+      })
+      .catch(function () { empty.textContent = "The board couldn't load right now."; });
+  }
+  more.addEventListener("click", function () { loadBoard(cursor); });
+  loadBoard(null);
+
+  var form = document.querySelector("[data-post-form]");
+  var msg = document.querySelector("[data-post-msg]");
+  var nameIn = form.querySelector("[name=name]"), captionIn = form.querySelector("[name=caption]");
+  var sending = false;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (sending) return;
+    function say(text, cls) { msg.textContent = text; msg.className = "post__msg " + (cls || ""); }
+    if (pixels.filter(Boolean).length < 3) { say("Draw a little more first.", "is-bad"); return; }
+    sending = true;
+    say("Posting…");
+    fetch("/api/posts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pixels: pixels, name: nameIn.value, caption: captionIn.value })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (res.ok) { say("Sent! It'll show on the board once Jesse approves it.", "is-ok"); captionIn.value = ""; }
+        else say(res.d.error || "That didn't post. Try again.", "is-bad");
+      })
+      .catch(function () { say("That didn't post. Check your connection and try again.", "is-bad"); })
+      .then(function () { sending = false; });
+  });
 })();
