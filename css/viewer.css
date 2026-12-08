@@ -240,3 +240,119 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet { transition: none; }
 }
+
+/* ==========================================================
+   Thumbnails as a video-game inventory: bevelled slots on a grey
+   panel, a stack count, a name tooltip, a glowing selected slot
+   ========================================================== */
+.viewer__grid {
+  --slot: #8b8b8b;
+  position: relative;
+  padding: 28px 10px 10px;
+  gap: 6px;
+  background: #c6c6c6;
+  border: 3px solid #000;
+  box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #555;
+}
+.viewer__grid::before {                 /* panel title */
+  content: "inventory";
+  position: absolute;
+  top: 7px;
+  left: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3f3f3f;
+}
+.cell {
+  padding: 10%;
+  border: 0;
+  border-radius: 0;
+  background: var(--slot);
+  box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff;
+  overflow: visible;
+}
+.cell img {
+  object-fit: contain;
+  filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.45));
+  transition: transform 0.15s;
+}
+.cell:hover,
+.cell:focus-visible { background: #a9a9a9; outline: none; }
+.cell:hover img { transform: translateY(-2px) scale(1.04); }
+.cell[aria-pressed="true"] {
+  background: #a9a9a9;
+  outline: 3px solid #ffd84a;
+  outline-offset: -1px;
+  animation: slot-glow 1.2s ease-in-out infinite alternate;
+}
+@keyframes slot-glow {
+  from { box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff, 0 0 0 0 rgba(255, 216, 74, 0.0); }
+  to   { box-shadow: inset 3px 3px 0 #373737, inset -3px -3px 0 #fff, 0 0 12px 2px rgba(255, 216, 74, 0.8); }
+}
+/* Stack count, bottom right, like an item quantity */
+.cell__badge {
+  right: 6px;
+  bottom: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 2px 2px 0 #3f3f3f;
+}
+/* Item name tooltip on hover */
+.cell::before {
+  content: attr(aria-label);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: #fff;
+  background: #1a0b26;
+  border: 2px solid #4b1f8f;
+  box-shadow: 0 0 0 2px #1a0b26;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.cell:hover::before,
+.cell:focus-visible::before { opacity: 1; }
+.cell:hover { z-index: 4; }
+.cell--spin { overflow: hidden; }
+.page--video .cell img { object-fit: cover; filter: none; }
+
+@media (max-width: 900px) {
+  .viewer__grid { padding: 26px 6px 6px; gap: 4px; }
+  .cell::before { display: none; }       /* no hover on phones */
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell[aria-pressed="true"] { animation: none; }
+}
+
+/* Items float gently up and down in their slots, each a little out of
+   step with its neighbours. Uses `translate` so the hover lift still works. */
+.cell img { animation: item-bob 2.8s ease-in-out infinite alternate; }
+.cell:nth-child(7n+2) img { animation-delay: -0.5s; animation-duration: 3.1s; }
+.cell:nth-child(7n+3) img { animation-delay: -1.2s; animation-duration: 2.6s; }
+.cell:nth-child(7n+4) img { animation-delay: -1.9s; animation-duration: 3.3s; }
+.cell:nth-child(7n+5) img { animation-delay: -0.8s; animation-duration: 2.9s; }
+.cell:nth-child(7n+6) img { animation-delay: -2.4s; animation-duration: 2.7s; }
+.cell:nth-child(7n+7) img { animation-delay: -1.5s; animation-duration: 3.2s; }
+@keyframes item-bob {
+  from { translate: 0 2px; }
+  to   { translate: 0 -3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell img { animation: none; }
+}

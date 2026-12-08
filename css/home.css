@@ -30,6 +30,7 @@
 .screen[data-tint="thesis"]  { --tint: var(--turmeric); }
 .screen[data-tint="about"]   { --tint: var(--gum); }
 .screen[data-tint="contact"] { --tint: var(--solarfast); }
+.screen[data-tint="play"]    { --tint: #6a4fb0; }      /* violet */
 
 /* Big faint word for the hovered section, behind everything */
 .screen__ghost {

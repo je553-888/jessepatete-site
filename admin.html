@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Board approvals | Jesse Patete</title>
+  <style>
+    body { margin: 0; padding: 24px; font-family: ui-monospace, Menlo, "Courier New", monospace; background: #ece8f8; color: #111; }
+    h1 { font-family: Impact, "Arial Narrow Bold", sans-serif; font-weight: 400; text-transform: uppercase; margin: 0 0 16px; }
+    h2 { font-size: 15px; margin: 24px 0 8px; }
+    form, .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, button { font: inherit; padding: 6px 10px; border: 2px solid #000; background: #fff; }
+    button { cursor: pointer; }
+    button:hover { background: #000; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .item { border: 2px solid #000; background: #fff; padding: 8px; }
+    canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated;
+             background: repeating-conic-gradient(#ddd 0 25%, #f4f4f4 0 50%) 0 0 / 25% 25%; }
+    .meta { font-size: 12px; margin: 6px 0; overflow-wrap: anywhere; }
+    .yes { background: #4f8a5b; color: #fff; }
+    .no { background: #a0262a; color: #fff; }
+    #msg { font-size: 13px; min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <h1>Board approvals</h1>
+  <form id="login">
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button>Open</button>
+  </form>
+  <p id="msg" aria-live="polite"></p>
+
+  <div id="panel" hidden>
+    <div class="bar"><button id="refresh">Refresh</button> <a href="/play">Back to Play</a></div>
+    <h2>Waiting for approval <span id="pcount"></span></h2>
+    <div class="grid" id="pending"></div>
+    <h2>On the board</h2>
+    <div class="grid" id="approved"></div>
+  </div>
+
+  <script>
+    (function () {
+      var key = sessionStorage.getItem("jp-admin") || "";
+      var msg = document.getElementById("msg");
+      function api(path, body) {
+        return fetch("/api/admin/" + path, {
+          method: body ? "POST" : "GET",
+          headers: { "Authorization": "Bearer " + key, "content-type": "application/json" },
+          body: body ? JSON.stringify(body) : undefined
+        }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Error"); return d; }); });
+      }
+      function card(p, pending) {
+        var box = document.createElement("div"); box.className = "item";
+        var n = Math.round(Math.sqrt(p.pixels.index.length));
+        var cv = document.createElement("canvas"); cv.width = n; cv.height = n;
+        var c = cv.getContext("2d");
+        p.pixels.index.forEach(function (k, i) { if (k >= 0) { c.fillStyle = p.pixels.colours[k]; c.fillRect(i % n, Math.floor(i / n), 1, 1); } });
+        var meta = document.createElement("p"); meta.className = "meta";
+        meta.textContent = p.name + (p.caption ? " — " + p.caption : "") + " · " + new Date(p.at).toLocaleString();
+        var bar = document.createElement("div"); bar.className = "bar";
+        if (pending) {
+          var ok = document.createElement("button"); ok.className = "yes"; ok.textContent = "Approve";
+          ok.onclick = function () { api("approve", { id: p.id }).then(load).catch(show); };
+          bar.appendChild(ok);
+        }
+        var del = document.createElement("button"); del.className = "no"; del.textContent = "Delete";
+        del.onclick = function () { if (confirm("Delete this drawing for good?")) api("delete", { id: p.id }).then(load).catch(show); };
+        bar.appendChild(del);
+        box.appendChild(cv); box.appendChild(meta); box.appendChild(bar);
+        return box;
+      }
+      function show(e) { msg.textContent = e.message; }
+      function load() {
+        msg.textContent = "Loading…";
+        Promise.all([api("pending"), api("approved")]).then(function (r) {
+          var pend = document.getElementById("pending"), appr = document.getElementById("approved");
+          pend.innerHTML = ""; appr.innerHTML = "";
+          r[0].posts.forEach(function (p) { pend.appendChild(card(p, true)); });
+          r[1].posts.forEach(function (p) { appr.appendChild(card(p, false)); });
+          document.getElementById("pcount").textContent = "(" + r[0].posts.length + ")";
+          document.getElementById("panel").hidden = false;
+          document.getElementById("login").hidden = true;
+          msg.textContent = r[0].posts.length ? "" : "Nothing waiting right now.";
+        }).catch(function (e) {
+          show(e);
+          if (/key/i.test(e.message)) { sessionStorage.removeItem("jp-admin"); document.getElementById("login").hidden = false; }
+        });
+      }
+      document.getElementById("login").addEventListener("submit", function (e) {
+        e.preventDefault();
+        key = document.getElementById("key").value;
+        sessionStorage.setItem("jp-admin", key);
+        load();
+      });
+      document.getElementById("refresh").addEventListener("click", load);
+      if (key) load();
+    })();
+  </script>
+</body>
+</html>
