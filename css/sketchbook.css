@@ -152,8 +152,31 @@
 .sb__leaf--paper .sb__seg:first-child > .sb__face--front::after { background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
 .sb__leaf--paper .sb__seg:first-child > .sb__face--back::after  { background: linear-gradient(270deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
 
-/* cover boards: stiff, a little bigger than the paper */
+/* cover boards: stiff, a little bigger than the paper, and thick */
 .sb__leaf--board .sb__face { right: 0; }
+.sb__leaf--board > .sb__face--front { transform: translateZ(calc(var(--t, 6px) / 2)); }
+.sb__leaf--board > .sb__face--back  { transform: rotateY(180deg) translateZ(calc(var(--t, 6px) / 2)); }
+.sb__thick {
+  position: absolute;
+  background: linear-gradient(90deg, #0d0d0d, #2a2826 45%, #0d0d0d);
+}
+.sb__thick--side {
+  top: 0;
+  bottom: 0;
+  left: calc(100% - var(--t, 6px) / 2);
+  width: var(--t, 6px);
+  transform: rotateY(90deg);
+  border-radius: 3px;
+}
+.sb__thick--top,
+.sb__thick--bottom {
+  left: 0;
+  right: 0;
+  height: var(--t, 6px);
+  background: linear-gradient(180deg, #0d0d0d, #2a2826 45%, #0d0d0d);
+}
+.sb__thick--top    { top: calc(var(--t, 6px) / -2); transform: rotateX(90deg); }
+.sb__thick--bottom { bottom: calc(var(--t, 6px) / -2); transform: rotateX(90deg); }
 .sb__face--cover {
   background-size: cover;
   background-position: center;
@@ -169,6 +192,9 @@
 }
 .sb__leaf--board .sb__face--front.sb__face--inside { border-radius: 2px 6px 6px 2px; }
 .sb__face--backcover {
+  background-size: cover;
+  background-position: center;
+  background-color: #151515;
   border-radius: 6px 2px 2px 6px;
   box-shadow: inset -7px 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.06);
 }

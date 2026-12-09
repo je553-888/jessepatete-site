@@ -23,8 +23,8 @@
       title: "Sketchbook 01",
       cover: "cover.webp",
       coverPhoto: "IMG_0036",
-      ratio: 1.4978,          // width / height of one spread
-      back: "#141414",        // back cover colour
+      ratio: 1.5003,          // width / height of one spread
+      back: "back.webp",       // back cover (the front's texture, without stickers)
       spreads: spreads(range(37, 86))
     },
     {
@@ -32,8 +32,8 @@
       title: "Sketchbook 02",
       cover: "cover.webp",
       coverPhoto: "IMG_0128",
-      ratio: 1.4667,
-      back: "#1a1a1a",
+      ratio: 1.4784,
+      back: "back.webp",
       spreads: spreads(range(87, 126).concat(range(129, 136)))
     }
   ];

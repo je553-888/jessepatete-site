@@ -33,8 +33,9 @@
 
   var STRIPS = 7;          // strips per paper page (more = smoother bend)
   var BEND = 62;           // how far (degrees) the outer edge leads while turning
-  var OVY = 0.024;         // cover boards stick out past the paper: top/bottom (share of book height)
-  var OVX = 0.016;         //   ...and at the outer edge (share of book width)
+  var OVY = 0.045;         // cover boards stick out past the paper: top/bottom (share of book height)
+  var OVX = 0.03;          //   ...and at the outer edge (share of book width)
+  var TWIST = 9;           // how far (degrees) a grabbed top/bottom corner leads
   var SLOW = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var TURN_MS = SLOW ? 1 : 950;
 
@@ -118,6 +119,10 @@
     leaf.style.width = (50 + OVX * 100) + "%";
     var f = el("sb__face sb__face--front", leaf);
     var k = el("sb__face sb__face--back", leaf);
+    // the board's thickness: outer, top and bottom edges
+    el("sb__thick sb__thick--side", leaf);
+    el("sb__thick sb__thick--top", leaf);
+    el("sb__thick sb__thick--bottom", leaf);
     // the paper glued inside the cover sits against the spine
     var inner = front ? k : f;
     var inset = el("sb__inset", inner);
@@ -158,12 +163,12 @@
     leaves = [];
     for (var i = 0; i < total; i++) {
       var leaf = i === 0 ? boardLeaf(true) : i === total - 1 ? boardLeaf(false) : paperLeaf();
-      if (i === total - 1) leaf._k.style.backgroundColor = b.back || "#151515";
+      if (i === total - 1) leaf._k.style.backgroundImage = url(base + (b.back || "back.webp"));
       if (leaf._segs) leaf.hidden = true;
       bookEl.appendChild(leaf);
       leaves.push(leaf);
       angle.push(0);
-      pose(i, 0, 0);
+      pose(i, 0, 0, 0);
     }
     render();
   }
@@ -193,20 +198,24 @@
   }
 
   /* ---------- Posing a leaf: turn angle + paper bend ---------- */
-  // a: -180..0, dirn: +1 turning forward (to the left), -1 back
-  function pose(i, a, dirn) {
+  // a: -180..0, dirn: +1 turning forward (to the left), -1 back,
+  // tw: -1 lifted by the top corner, +1 by the bottom corner, 0 the middle
+  function pose(i, a, dirn, tw) {
     angle[i] = a;
     var l = leaves[i];
-    l.style.transform = "rotateY(" + a.toFixed(2) + "deg)";
-    if (!l._segs) return;
     var q = Math.min(1, Math.max(0, -a / 180));
     var lift = Math.sin(q * Math.PI);
+    var twist = l._segs ? -(tw || 0) * TWIST * lift : 0;
+    l.style.transform = "rotateY(" + a.toFixed(2) + "deg)" + (twist ? " skewY(" + twist.toFixed(2) + "deg)" : "");
+    if (!l._segs) return;
     var bend = -dirn * BEND * lift;                 // outer edge leads the turn
     var abs = a;
     var n = STRIPS;
     l._segs.forEach(function (s, k) {
       var d = k === 0 ? 0 : (bend / (n - 1)) * (0.55 + 0.9 * (k - 1) / Math.max(1, n - 2));
-      s.el.style.transform = k === 0 ? "" : "rotateY(" + d.toFixed(2) + "deg)";
+      // the grabbed corner curls a little more toward the outer edge
+      var sk = k === 0 ? 0 : twist * 0.35 * (k / (n - 1));
+      s.el.style.transform = k === 0 ? "" : "rotateY(" + d.toFixed(2) + "deg)" + (sk ? " skewY(" + sk.toFixed(2) + "deg)" : "");
       abs += d;
       // light falls off as a strip turns away from the viewer
       var v = (Math.abs(Math.sin(abs * Math.PI / 180)) * 0.45).toFixed(3);
@@ -217,7 +226,7 @@
 
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
-  function animate(i, to, dirn, ms) {
+  function animate(i, to, dirn, ms, tw) {
     if (anims[i]) anims[i].dead = true;
     var from = angle[i];
     var job = { dead: false };
@@ -229,7 +238,7 @@
     function frame(now) {
       if (job.dead || !alive) return;
       var t = Math.min(1, (now - t0) / dur);
-      pose(i, from + (to - from) * ease(t), dirn);
+      pose(i, from + (to - from) * ease(t), dirn, tw);
       if (t < 1) { requestAnimationFrame(frame); return; }
       if (anims[i] === job) delete anims[i];
       leaves[i].style.zIndex = "";
@@ -256,6 +265,8 @@
     bookEl.classList.toggle("is-closed-front", at === 0);
     bookEl.classList.toggle("is-closed-back", at === total);
 
+    bookEl.style.setProperty("--t", Math.max(4, Math.round(bookEl.offsetWidth * 0.009)) + "px");
+
     // paper stacks get thinner/thicker as you read
     var max = Math.min(14, Math.round(bookEl.offsetWidth / 80));
     var left = at <= 0 || at >= total ? 0 : (at / total) * max + 1;
@@ -272,13 +283,13 @@
   }
 
   /* ---------- Turning ---------- */
-  function turnTo(n) {
+  function turnTo(n, tw) {
     n = Math.max(0, Math.min(total, n));
     if (n === at) return;
     var fwd = n > at;
     var i = fwd ? at : at - 1;              // the leaf that moves
     at = n;
-    animate(i, fwd ? -180 : 0, fwd ? 1 : -1, TURN_MS);
+    animate(i, fwd ? -180 : 0, fwd ? 1 : -1, TURN_MS, tw || 0);
     render();
     if (at === total) document.dispatchEvent(new CustomEvent("jp:sketchbook-end"));
   }
@@ -302,7 +313,10 @@
     var fwd = e.clientX >= spine;
     if (fwd && at >= total) return;
     if (!fwd && at <= 0) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: fwd ? at : at - 1, w: r.width, moved: false, angle: fwd ? 0 : -180 };
+    // where the page was grabbed: near the top or bottom corner lifts that corner first
+    var gy = (e.clientY - r.top) / r.height;
+    var tw = gy < 0.3 ? -(0.3 - gy) / 0.3 : gy > 0.7 ? (gy - 0.7) / 0.3 : 0;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: fwd ? at : at - 1, w: r.width, moved: false, angle: fwd ? 0 : -180, tw: Math.max(-1, Math.min(1, tw)) };
   });
   bookEl.addEventListener("pointermove", function (e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -322,7 +336,7 @@
     }
     var p = Math.max(0, Math.min(1, (drag.fwd ? -dx : dx) / (drag.w * 0.75)));
     drag.angle = drag.fwd ? -180 * p : -180 * (1 - p);
-    pose(drag.i, drag.angle, drag.fwd ? 1 : -1);
+    pose(drag.i, drag.angle, drag.fwd ? 1 : -1, drag.tw);
   });
   function release(e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -330,13 +344,13 @@
     drag = null;
     bookEl.classList.remove("is-dragging");
     if (!d.moved) {                       // a plain click: turn one page
-      if (e.type === "pointerup") (d.fwd ? next : prev)();
+      if (e.type === "pointerup") turnTo(at + (d.fwd ? 1 : -1), d.tw);
       return;
     }
     var turned = d.fwd ? d.angle < -50 : d.angle < -130;
-    if (d.fwd && turned) turnTo(at + 1);
-    else if (!d.fwd && !turned) turnTo(at - 1);
-    else { animate(d.i, d.fwd ? 0 : -180, d.fwd ? -1 : 1, TURN_MS * 0.7); render(); }
+    if (d.fwd && turned) turnTo(at + 1, d.tw);
+    else if (!d.fwd && !turned) turnTo(at - 1, d.tw);
+    else { animate(d.i, d.fwd ? 0 : -180, d.fwd ? -1 : 1, TURN_MS * 0.7, d.tw); render(); }
   }
   bookEl.addEventListener("pointerup", release);
   bookEl.addEventListener("pointercancel", release);
