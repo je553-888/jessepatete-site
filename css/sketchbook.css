@@ -323,3 +323,89 @@
 @media (prefers-reduced-motion: reduce) {
   .sb__book { transition-duration: 0.01s; }
 }
+
+/* ==========================================================
+   Spiral pad (Volume 03): landscape pages flip up over the wire
+   ========================================================== */
+.sb--pad .sb__stage {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+}
+.sb__book--pad {
+  width: min(100%, 1100px, calc((100vh - 300px) / 1.36 * var(--ratio)));
+  width: min(100%, 1100px, calc((100svh - 300px) / 1.36 * var(--ratio)));
+  perspective: 2200px;
+  touch-action: pan-x;
+}
+.sb__leaf--pad {
+  left: 0;
+  width: 100%;
+  transform-origin: center top;
+}
+.sb__seg--pad {
+  width: 100%;
+  transform-origin: center top;
+}
+.sb__seg--pad.sb__seg--next { left: 0; top: 100%; width: 100%; height: 100%; }
+.sb__leaf--pad .sb__face { right: 0; bottom: -0.6px; }
+.sb__leaf--pad .sb__face--back { transform: rotateX(180deg); }
+.sb__face--paperback { background-color: #f3f0e8; }
+.sb__thru {
+  position: absolute;
+  inset: 0;
+  transform: scaleY(-1);
+  opacity: 0.13;
+  background-repeat: no-repeat;
+  filter: grayscale(0.4) blur(0.6px);
+}
+.sb__leaf--padcover .sb__face--cover { border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+.sb__leaf--padcover .sb__face--inside { border-radius: 3px; }
+.sb__leaf--pad .sb__seg:first-child > .sb__face--front::after {
+  background: linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.04) 40%, transparent 90%);
+}
+.sb__backing {
+  position: absolute;
+  top: 0;
+  left: -0.8%;
+  right: -0.8%;
+  bottom: -2.2%;
+  background-color: #1a1a1a;
+  background-size: cover;
+  background-position: center;
+  border-radius: 3px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+.sb__spiral {
+  position: absolute;
+  left: 1.5%;
+  right: 1.5%;
+  top: -3.2%;
+  height: 6.4%;
+  z-index: 999;
+  pointer-events: none;
+}
+.sb__ring {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: clamp(5px, 0.75%, 10px);
+  transform: translateX(-50%);
+  border-radius: 45% / 25%;
+  border: 2px solid #6f6f6f;
+  border-left-color: #c9c9c9;
+  border-right-color: #3c3c3c;
+  background: linear-gradient(90deg, rgba(255,255,255,0.35), rgba(0,0,0,0.15));
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.35);
+}
+.sb__ring::after {                     /* the punched hole the wire goes through */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 150%;
+  height: 22%;
+  transform: translateX(-50%);
+  background: #1f1f1f;
+  border-radius: 1px;
+  z-index: -1;
+}
