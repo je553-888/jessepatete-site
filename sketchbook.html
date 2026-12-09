@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sketchbooks | Jesse Patete</title>
+  <meta name="description" content="Flip through two sketchbooks by Jesse Patete.">
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/site.css?v=1">
+  <link rel="stylesheet" href="css/sketchbook.css?v=1">
+</head>
+<body class="page page--sketchbook">
+  <div class="frame">
+    <div class="screen__bg screen__bg--soft" aria-hidden="true"></div>
+    <div class="screen__grid" aria-hidden="true"></div>
+
+    <header class="pagebar">
+      <a class="pagebar__home" href="/" aria-label="Jesse Patete, home">
+        <img src="/images/35cce58b-cd22-4776-9395-b7a8fd26b2de_rwc_17x0x1502x304x4096.webp"
+             alt="Jesse Patete" width="1502" height="304">
+      </a>
+      <h1 class="pagebar__title">Sketchbooks <span class="pagebar__sub">// <a href="/work">work</a> / sketchbooks</span></h1>
+    </header>
+
+    <main class="sb">
+      <nav class="sb__shelf" aria-label="Choose a sketchbook" data-shelf></nav>
+
+      <section class="sb__stage" aria-label="Sketchbook" data-stage>
+        <div class="sb__book" data-book></div>
+      </section>
+
+      <div class="sb__controls">
+        <button type="button" class="sb__btn" data-prev aria-label="Previous page">&larr;</button>
+        <p class="sb__count status" aria-live="polite" data-count></p>
+        <button type="button" class="sb__btn" data-next aria-label="Next page">&rarr;</button>
+        <button type="button" class="sb__btn sb__btn--zoom" data-zoom>zoom</button>
+      </div>
+      <p class="sb__hint status">click or drag a page to turn it // arrow keys work too</p>
+    </main>
+
+    <nav class="mainnav mainnav--small" aria-label="Main">
+      <a href="/work" aria-current="page">Work</a>
+      <a href="/thesis">Thesis</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/play">Play</a>
+    </nav>
+
+    <p class="status status--version">jessepatete.com // work / sketchbooks // ver. 0.1</p>
+  </div>
+
+  <script src="data/sketchbooks.js?v=1"></script>
+  <script src="js/sketchbook.js?v=1"></script>
+  <script src="js/music.js?v=2"></script>
+  <script src="js/achievements.js?v=1"></script>
+  <script src="js/nav.js?v=1"></script>
+</body>
+</html>
