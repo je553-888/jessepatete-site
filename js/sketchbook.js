@@ -17,6 +17,9 @@
    - Paper pages are cut into thin vertical strips that hinge on
      each other, so a page bends like paper while it turns.
    - "at" = how many leaves are turned (0 = closed, showing the cover).
+   - A book marked pad: true (Volume 03) is a top-bound spiral pad
+     instead: single landscape pages that flip up over the spiral.
+     Each page's back shows the drawing faintly, as if through paper.
    ========================================================== */
 (function () {
   "use strict";
@@ -41,6 +44,7 @@
 
   var shelf = root.querySelector("[data-shelf]");
   var bookEl = root.querySelector("[data-book]");
+  var stage = root.querySelector("[data-stage]");
   var countEl = root.querySelector("[data-count]");
   var prevBtn = root.querySelector("[data-prev]");
   var nextBtn = root.querySelector("[data-next]");
@@ -66,7 +70,7 @@
     var name = btn.querySelector("span");
     name.textContent = b.title;
     var small = document.createElement("small");
-    small.textContent = (b.spreads.length * 2) + " pages";
+    small.textContent = (b.pad ? b.spreads.length : b.spreads.length * 2) + " pages";
     name.appendChild(small);
     btn.addEventListener("click", function () {
       if (book !== b) { open(b); history.replaceState(history.state, "", "#" + b.id); }
@@ -139,6 +143,42 @@
     return leaf;
   }
 
+  // A pad page: a chain of horizontal strips hinged at the spiral
+  function padLeaf() {
+    var leaf = el("sb__leaf sb__leaf--paper sb__leaf--pad");
+    var parent = leaf, segs = [], n = STRIPS;
+    for (var i = 0; i < n; i++) {
+      var s = el("sb__seg sb__seg--pad" + (i ? " sb__seg--next" : ""), parent);
+      if (!i) s.style.height = (100 / n) + "%";
+      var f = el("sb__face sb__face--front", s);
+      var k = el("sb__face sb__face--back sb__face--paperback", s);
+      var thru = el("sb__thru", k);              // the drawing showing through the paper
+      var pos = "0% " + (i / (n - 1) * 100) + "%", size = "100% " + (n * 100) + "%";
+      place(f, pos, size);
+      place(thru, pos, size);
+      segs.push({ el: s, f: f, k: k, thru: thru });
+      parent = s;
+    }
+    leaf._segs = segs;
+    return leaf;
+  }
+  // The pad's cover: stiff, the book's texture inside
+  function padCover() {
+    var leaf = el("sb__leaf sb__leaf--pad sb__leaf--padcover");
+    leaf._f = el("sb__face sb__face--front sb__face--cover", leaf);
+    leaf._k = el("sb__face sb__face--back sb__face--inside", leaf);
+    return leaf;
+  }
+  // The spiral wire along the top
+  function spiral() {
+    var sp = el("sb__spiral", bookEl);
+    var n = Math.max(12, Math.round(bookEl.offsetWidth / 24));
+    for (var i = 0; i < n; i++) {
+      var ring = el("sb__ring", sp);
+      ring.style.left = ((i + 0.5) / n * 100) + "%";
+    }
+  }
+
   /* ---------- Build a book ---------- */
   function open(b) {
     Object.keys(anims).forEach(function (i) { anims[i].dead = true; });
@@ -158,10 +198,28 @@
     bookEl.innerHTML = "";
     bookEl.style.setProperty("--ratio", b.ratio);
     bookEl.setAttribute("aria-label", b.title);
+    root.classList.toggle("sb--pad", !!b.pad);
+    bookEl.classList.toggle("sb__book--pad", !!b.pad);
     edgeL = el("sb__edge sb__edge--l", bookEl);
     edgeR = el("sb__edge sb__edge--r", bookEl);
 
     leaves = [];
+    if (b.pad) {
+      var backing = el("sb__backing", bookEl);           // the cardboard at the back of the pad
+      backing.style.backgroundImage = url(base + (b.back || "back.webp"));
+      for (var p = 0; p < total; p++) {
+        var pl = p === 0 ? padCover() : padLeaf();
+        if (p === 0) pl._k.style.backgroundImage = url(base + (b.back || "back.webp"));
+        if (pl._segs) pl.hidden = true;
+        bookEl.appendChild(pl);
+        leaves.push(pl);
+        angle.push(0);
+        pose(p, 0, 0, 0);
+      }
+      spiral();
+      render();
+      return;
+    }
     for (var i = 0; i < total; i++) {
       var leaf = i === 0 ? boardLeaf(true) : i === total - 1 ? boardLeaf(false) : paperLeaf();
       // the boards use the book's own cover texture, inside and out
@@ -192,6 +250,12 @@
     if (i < 0 || i >= total || loaded[i]) return;
     loaded[i] = true;
     var l = leaves[i];
+    if (book.pad) {
+      if (i === 0) { l._f.style.backgroundImage = url(frontImage(0)); return; }
+      var pg = frontImage(i);
+      l._segs.forEach(function (s) { paint(s.f, pg); s.thru.style.backgroundImage = url(pg); });
+      return;
+    }
     if (i === 0) {
       l._f.style.backgroundImage = url(frontImage(0));
       paint(l._inset, backImage(0));
@@ -212,7 +276,9 @@
     var q = Math.min(1, Math.max(0, -a / 180));
     var lift = Math.sin(q * Math.PI);
     var twist = l._segs ? -(tw || 0) * TWIST * lift : 0;
-    l.style.transform = "rotateY(" + a.toFixed(2) + "deg)" + (twist ? " skewY(" + twist.toFixed(2) + "deg)" : "");
+    var padMode = book && book.pad;
+    l.style.transform = padMode ? "rotateX(" + (-a).toFixed(2) + "deg)"
+      : "rotateY(" + a.toFixed(2) + "deg)" + (twist ? " skewY(" + twist.toFixed(2) + "deg)" : "");
     if (!l._segs) return;
     var bend = -dirn * BEND * lift;                 // outer edge leads the turn
     var abs = a;
@@ -221,7 +287,8 @@
       var d = k === 0 ? 0 : (bend / (n - 1)) * (0.55 + 0.9 * (k - 1) / Math.max(1, n - 2));
       // the grabbed corner curls a little more toward the outer edge
       var sk = k === 0 ? 0 : twist * 0.35 * (k / (n - 1));
-      s.el.style.transform = k === 0 ? "" : "rotateY(" + d.toFixed(2) + "deg)" + (sk ? " skewY(" + sk.toFixed(2) + "deg)" : "");
+      s.el.style.transform = k === 0 ? "" : padMode ? "rotateX(" + (-d).toFixed(2) + "deg)"
+        : "rotateY(" + d.toFixed(2) + "deg)" + (sk ? " skewY(" + sk.toFixed(2) + "deg)" : "");
       abs += d;
       // light falls off as a strip turns away from the viewer
       var v = (Math.abs(Math.sin(abs * Math.PI / 180)) * 0.45).toFixed(3);
@@ -263,26 +330,28 @@
     }
     for (var j = at - 3; j <= at + 3; j++) load(j);
     load(0);
-    load(total - 1);
+    if (!book.pad) load(total - 1);
   }
 
   function render() {
     show();
-    bookEl.classList.toggle("is-closed-front", at === 0);
-    bookEl.classList.toggle("is-closed-back", at === total);
+    bookEl.classList.toggle("is-closed-front", !book.pad && at === 0);
+    bookEl.classList.toggle("is-closed-back", !book.pad && at === total);
+    // the pad needs room above it for the pages flipped over the spiral
+    stage.style.paddingTop = book.pad ? Math.round(bookEl.offsetHeight * 0.34) + "px" : "";
 
     bookEl.style.setProperty("--t", Math.max(4, Math.round(bookEl.offsetWidth * 0.009)) + "px");
 
     // paper stacks get thinner/thicker as you read
     var max = Math.min(14, Math.round(bookEl.offsetWidth / 80));
-    var left = at <= 0 || at >= total ? 0 : (at / total) * max + 1;
-    var right = at <= 0 || at >= total ? 0 : ((total - at) / total) * max + 1;
+    var left = book.pad || at <= 0 || at >= total ? 0 : (at / total) * max + 1;
+    var right = book.pad || at <= 0 || at >= total ? 0 : ((total - at) / total) * max + 1;
     edgeL.style.setProperty("--thick", left.toFixed(1));
     edgeR.style.setProperty("--thick", right.toFixed(1));
 
     if (at === 0) countEl.textContent = "cover";
-    else if (at === total) countEl.textContent = "back cover";
-    else countEl.textContent = "spread " + at + " / " + (total - 1);
+    else if (at === total) countEl.textContent = book.pad ? "the end" : "back cover";
+    else countEl.textContent = (book.pad ? "page " : "spread ") + at + " / " + (total - 1);
     prevBtn.disabled = at === 0;
     nextBtn.disabled = at === total;
     zoomBtn.disabled = at === total;
@@ -455,13 +524,14 @@
     if (fold) return;
     var r = bookEl.getBoundingClientRect();
     var spine = r.left + r.width / 2;
-    var fwd = e.clientX >= spine;
+    // on the pad, pages below the spiral turn forward, the ones flipped above it turn back
+    var fwd = book.pad ? e.clientY >= r.top : e.clientX >= spine;
     if (fwd && at >= total) return;
     if (!fwd && at <= 0) return;
     var i = fwd ? at : at - 1;
     var gy = (e.clientY - r.top) / r.height;
     var corner = gy < CORNER ? -1 : gy > 1 - CORNER ? 1 : 0;
-    if (!leaves[i]._segs) corner = 0;            // cover boards don't fold
+    if (!leaves[i]._segs || book.pad) corner = 0;  // cover boards and the pad don't fold
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: i, w: r.width, moved: false, angle: fwd ? 0 : -180, corner: corner };
   });
   bookEl.addEventListener("pointermove", function (e) {
@@ -469,7 +539,8 @@
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (!drag.corner && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }  // scrolling
+      if (!drag.corner && !book.pad && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }  // scrolling
+      if (book.pad && Math.abs(dx) > Math.abs(dy)) { drag = null; return; }
       drag.moved = true;
       try { bookEl.setPointerCapture(e.pointerId); } catch (err) {}
       bookEl.classList.add("is-dragging");
@@ -489,7 +560,9 @@
       setFold({ x: fold.C.x + (p.x - p0.x), y: fold.C.y + (p.y - p0.y) });
       return;
     }
-    var q = Math.max(0, Math.min(1, (drag.fwd ? -dx : dx) / (drag.w * 0.75)));
+    var q = book.pad
+      ? Math.max(0, Math.min(1, (drag.fwd ? -dy : dy) / (bookEl.offsetHeight * 1.1)))
+      : Math.max(0, Math.min(1, (drag.fwd ? -dx : dx) / (drag.w * 0.75)));
     drag.angle = drag.fwd ? -180 * q : -180 * (1 - q);
     pose(drag.i, drag.angle, drag.fwd ? 1 : -1, 0);
   });
@@ -522,11 +595,18 @@
     var src, label;
     if (at === 0) { src = base + book.cover; label = book.title + " // cover"; }
     else if (at === total) return;
-    else { src = base + book.spreads[at - 1].src; label = book.title + " // spread " + at; }
+    else { src = base + book.spreads[at - 1].src; label = book.title + (book.pad ? " // page " : " // spread ") + at; }
+    var up = at > 0 && book.spreads[at - 1] ? book.spreads[at - 1].up || 0 : 0;
     zoomEl = document.createElement("div");
     zoomEl.className = "sb-zoom";
     zoomEl.innerHTML = '<img alt=""><p class="status"></p>';
     zoomEl.querySelector("img").src = src;
+    if (up) {                                   // drawings made with the pad turned sideways show upright here
+      var zi = zoomEl.querySelector("img");
+      zi.style.transform = "rotate(" + up + "deg)";
+      zi.style.maxWidth = "calc(100vh - 80px)";
+      zi.style.maxHeight = "calc(100vw - 32px)";
+    }
     zoomEl.querySelector("img").alt = label;
     zoomEl.querySelector("p").textContent = label + " // click to close";
     zoomEl.addEventListener("click", closeZoom);
