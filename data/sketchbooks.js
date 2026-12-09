@@ -20,7 +20,7 @@
   window.SKETCHBOOKS = [
     {
       id: "book-1",
-      title: "Sketchbook 01",
+      title: "Volume 01",
       cover: "cover.webp",
       coverPhoto: "IMG_0036",
       ratio: 1.5003,          // width / height of one spread
@@ -29,7 +29,7 @@
     },
     {
       id: "book-2",
-      title: "Sketchbook 02",
+      title: "Volume 02",
       cover: "cover.webp",
       coverPhoto: "IMG_0128",
       ratio: 1.4784,

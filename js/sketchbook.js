@@ -35,7 +35,7 @@
   var BEND = 62;           // how far (degrees) the outer edge leads while turning
   var OVY = 0.045;         // cover boards stick out past the paper: top/bottom (share of book height)
   var OVX = 0.03;          //   ...and at the outer edge (share of book width)
-  var TWIST = 9;           // how far (degrees) a grabbed top/bottom corner leads
+  var TWIST = 0;           // (no twist: corners peel with the fold below)
   var SLOW = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var TURN_MS = SLOW ? 1 : 950;
 
@@ -144,6 +144,7 @@
     Object.keys(anims).forEach(function (i) { anims[i].dead = true; });
     anims = {};
     drag = null;
+    if (fold) { fold.wrap.remove(); fold = null; }
     book = b;
     base = dir(b);
     total = b.spreads.length + 1;          // number of leaves
@@ -284,6 +285,7 @@
 
   /* ---------- Turning ---------- */
   function turnTo(n, tw) {
+    if (fold) return;
     n = Math.max(0, Math.min(total, n));
     if (n === at) return;
     var fwd = n > at;
@@ -305,38 +307,186 @@
     if (e.key === "ArrowLeft") { prev(); e.preventDefault(); }
   }, opts);
 
-  /* ---------- Dragging a page (mouse, pen or finger) ---------- */
+  /* ---------- Dragging a page (mouse, pen or finger) ----------
+     Grab the middle of a page edge and the whole sheet bends over.
+     Grab near a top or bottom corner and only that corner peels up:
+     the page folds along a line, the folded flap shows the other
+     side of the sheet, and the page underneath shows through.
+     The fold math works in "outward" coordinates: x runs from the
+     spine to the page's outer edge, y from the top, in pixels. */
+  var CORNER = 0.27;       // top/bottom share of the page height that grabs a corner
+  var fold = null;         // the flap while a corner is peeled
+
+  function toLocal(e, f) {
+    var r = bookEl.getBoundingClientRect();
+    var spine = r.left + r.width / 2;
+    return { x: f.fwd ? e.clientX - spine : spine - e.clientX, y: e.clientY - r.top };
+  }
+
+  function startFold(d) {
+    var W = bookEl.offsetWidth / 2, H = bookEl.offsetHeight;
+    var i = d.i, l = leaves[i];
+    var wrap = el("sb__fold", bookEl);
+    if (!d.fwd) wrap.classList.add("sb__fold--back");
+    wrap.style.zIndex = total * 4;
+    // a flat stand-in for the sheet while it folds (the 3D sheet hides meanwhile)
+    var page = el("sb__flap sb__flap--page", wrap);
+    page.style.width = W + "px";
+    page.style.height = H + "px";
+    paint(page, d.fwd ? frontImage(i) : backImage(i));
+    place(page, (d.fwd ? "100%" : "0%") + " 0%", "200% 100%");
+    if (!d.fwd) page.style.transform = "scaleX(-1)";
+    page.style.transformOrigin = "center";
+    var flap = el("sb__flap", wrap);
+    flap.style.width = W + "px";
+    flap.style.height = H + "px";
+    // the flap shows the other side of the sheet
+    var src = d.fwd ? backImage(i) : frontImage(i);
+    paint(flap, src);
+    place(flap, (d.fwd ? "0%" : "100%") + " 0%", "200% 100%");
+    var shade = el("sb__flap-shade", flap);
+    fold = { wrap: wrap, flap: flap, page: page, shade: shade, W: W, H: H, i: i, fwd: d.fwd,
+             C: { x: W, y: d.corner > 0 ? H : 0 }, P: null };
+    l.hidden = false;
+    l.style.visibility = "hidden";
+    show();
+  }
+
+  // clip a polygon to the side of a line where f(q) <= 0
+  function clipPoly(pts, f) {
+    var out = [];
+    for (var k = 0; k < pts.length; k++) {
+      var a = pts[k], b = pts[(k + 1) % pts.length];
+      var fa = f(a), fb = f(b);
+      if (fa <= 0) out.push(a);
+      if ((fa <= 0) !== (fb <= 0)) {
+        var t = fa / (fa - fb);
+        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      }
+    }
+    return out;
+  }
+  function poly(pts) { return "polygon(" + pts.map(function (q) { return q.x.toFixed(1) + "px " + q.y.toFixed(1) + "px"; }).join(",") + ")"; }
+
+  function setFold(P) {
+    var f = fold, W = f.W, H = f.H, C = f.C;
+    // the spine edge can't tear: keep the corner within reach of the spine
+    var near = { x: 0, y: C.y }, far = { x: 0, y: H - C.y };
+    function reach(o, r) {
+      var dx = P.x - o.x, dy = P.y - o.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > r) P = { x: o.x + dx / d * r, y: o.y + dy / d * r };
+    }
+    reach(near, W);
+    reach(far, Math.sqrt(W * W + H * H));
+    f.P = P;
+    var l = leaves[f.i];
+    var nx = C.x - P.x, ny = C.y - P.y, len = Math.sqrt(nx * nx + ny * ny);
+    if (len < 0.5) { f.page.style.clipPath = f.page.style.webkitClipPath = ""; f.flap.style.visibility = "hidden"; return; }
+    f.flap.style.visibility = "";
+    nx /= len; ny /= len;
+    var F = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
+    function side(q) { return (q.x - F.x) * nx + (q.y - F.y) * ny; }
+    var rect = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
+    // what's left of the page stays put
+    var keep = clipPoly(rect, side);
+    if (!f.fwd) keep = keep.map(function (q) { return { x: W - q.x, y: q.y }; });   // the stand-in is mirrored
+    f.page.style.clipPath = f.page.style.webkitClipPath = poly(keep);
+    // the folded-over part: reflect across the fold line
+    var cut = clipPoly(rect, function (q) { return -side(q); });
+    var dx = -ny, dy = nx;                    // along the fold line
+    var R00 = 2 * dx * dx - 1, R01 = 2 * dx * dy, R10 = R01, R11 = 2 * dy * dy - 1;
+    var A00, A01, A10, A11, tx, ty, tex;
+    if (f.fwd) {
+      // back of the sheet: its picture runs from the outer edge (u=0) to the spine
+      A00 = -R00; A01 = R01; A10 = -R10; A11 = R11;
+      var qx = W - F.x, qy = -F.y;
+      tx = F.x + R00 * qx + R01 * qy; ty = F.y + R10 * qx + R11 * qy;
+      tex = cut.map(function (q) { return { x: W - q.x, y: q.y }; });
+    } else {
+      A00 = R00; A01 = R01; A10 = R10; A11 = R11;
+      tx = F.x - (R00 * F.x + R01 * F.y); ty = F.y - (R10 * F.x + R11 * F.y);
+      tex = cut;
+    }
+    f.flap.style.transform = "matrix(" + [A00, A10, A01, A11, tx, ty].map(function (v) { return v.toFixed(4); }).join(",") + ")";
+    f.flap.style.clipPath = f.flap.style.webkitClipPath = poly(tex);
+    // a soft shadow inside the flap along the fold
+    var fold2 = { x: f.fwd ? W - F.x : F.x, y: F.y };
+    var ang = Math.atan2(f.fwd ? ny : ny, f.fwd ? -nx : nx) * 180 / Math.PI + 90;
+    f.shade.style.background = "linear-gradient(" + ang.toFixed(1) + "deg, rgba(0,0,0,0.22), rgba(0,0,0,0) 35%)";
+    f.shade.style.transformOrigin = fold2.x + "px " + fold2.y + "px";
+  }
+
+  function endFold(turn) {
+    var f = fold;
+    if (!f) return;
+    var from = f.P || f.C;
+    var to = turn ? { x: -f.W, y: f.C.y } : f.C;
+    var t0 = performance.now(), dur = SLOW ? 1 : 420;
+    function frame(now) {
+      if (!alive || fold !== f) return;
+      var t = Math.min(1, (now - t0) / dur), k = 1 - Math.pow(1 - t, 3);
+      setFold({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k });
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      var l = leaves[f.i];
+      l.style.visibility = "";
+      f.wrap.remove();
+      fold = null;
+      if (turn) {
+        at = f.fwd ? f.i + 1 : f.i;
+        pose(f.i, f.fwd ? -180 : 0, 0, 0);
+        l.style.zIndex = "";
+        render();
+        if (at === total) document.dispatchEvent(new CustomEvent("jp:sketchbook-end"));
+      } else {
+        l.style.zIndex = "";
+        show();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
   bookEl.addEventListener("pointerdown", function (e) {
     if (e.button !== undefined && e.button !== 0) return;
+    if (fold) return;
     var r = bookEl.getBoundingClientRect();
     var spine = r.left + r.width / 2;
     var fwd = e.clientX >= spine;
     if (fwd && at >= total) return;
     if (!fwd && at <= 0) return;
-    // where the page was grabbed: near the top or bottom corner lifts that corner first
+    var i = fwd ? at : at - 1;
     var gy = (e.clientY - r.top) / r.height;
-    var tw = gy < 0.3 ? -(0.3 - gy) / 0.3 : gy > 0.7 ? (gy - 0.7) / 0.3 : 0;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: fwd ? at : at - 1, w: r.width, moved: false, angle: fwd ? 0 : -180, tw: Math.max(-1, Math.min(1, tw)) };
+    var corner = gy < CORNER ? -1 : gy > 1 - CORNER ? 1 : 0;
+    if (!leaves[i]._segs) corner = 0;            // cover boards don't fold
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: i, w: r.width, moved: false, angle: fwd ? 0 : -180, corner: corner };
   });
   bookEl.addEventListener("pointermove", function (e) {
     if (!drag || e.pointerId !== drag.id) return;
-    var dx = e.clientX - drag.x;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved) {
-      if (Math.abs(dx) < 8) return;
-      if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { drag = null; return; }  // scrolling
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (!drag.corner && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }  // scrolling
       drag.moved = true;
       try { bookEl.setPointerCapture(e.pointerId); } catch (err) {}
       bookEl.classList.add("is-dragging");
       if (anims[drag.i]) { anims[drag.i].dead = true; delete anims[drag.i]; }
-      drag.angle = angle[drag.i];
-      var l = leaves[drag.i];
-      l.hidden = false;
-      l.style.zIndex = total * 3;
-      show();
+      if (drag.corner) startFold(drag);
+      else {
+        drag.angle = angle[drag.i];
+        var l = leaves[drag.i];
+        l.hidden = false;
+        l.style.zIndex = total * 3;
+        show();
+      }
     }
-    var p = Math.max(0, Math.min(1, (drag.fwd ? -dx : dx) / (drag.w * 0.75)));
-    drag.angle = drag.fwd ? -180 * p : -180 * (1 - p);
-    pose(drag.i, drag.angle, drag.fwd ? 1 : -1, drag.tw);
+    if (drag.corner && fold) {
+      // the corner sits a little inside from where the page was grabbed
+      var p0 = toLocal({ clientX: drag.x, clientY: drag.y }, drag), p = toLocal(e, drag);
+      setFold({ x: fold.C.x + (p.x - p0.x), y: fold.C.y + (p.y - p0.y) });
+      return;
+    }
+    var q = Math.max(0, Math.min(1, (drag.fwd ? -dx : dx) / (drag.w * 0.75)));
+    drag.angle = drag.fwd ? -180 * q : -180 * (1 - q);
+    pose(drag.i, drag.angle, drag.fwd ? 1 : -1, 0);
   });
   function release(e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -344,13 +494,19 @@
     drag = null;
     bookEl.classList.remove("is-dragging");
     if (!d.moved) {                       // a plain click: turn one page
-      if (e.type === "pointerup") turnTo(at + (d.fwd ? 1 : -1), d.tw);
+      if (e.type === "pointerup") turnTo(at + (d.fwd ? 1 : -1));
+      return;
+    }
+    if (d.corner && fold) {
+      // past the middle of the page: finish the turn
+      var P = fold.P || fold.C;
+      endFold(e.type === "pointerup" && P.x < fold.W * 0.45);
       return;
     }
     var turned = d.fwd ? d.angle < -50 : d.angle < -130;
-    if (d.fwd && turned) turnTo(at + 1, d.tw);
-    else if (!d.fwd && !turned) turnTo(at - 1, d.tw);
-    else { animate(d.i, d.fwd ? 0 : -180, d.fwd ? -1 : 1, TURN_MS * 0.7, d.tw); render(); }
+    if (d.fwd && turned) turnTo(at + 1);
+    else if (!d.fwd && !turned) turnTo(at - 1);
+    else { animate(d.i, d.fwd ? 0 : -180, d.fwd ? -1 : 1, TURN_MS * 0.7, 0); render(); }
   }
   bookEl.addEventListener("pointerup", release);
   bookEl.addEventListener("pointercancel", release);

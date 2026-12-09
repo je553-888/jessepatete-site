@@ -152,6 +152,35 @@
 .sb__leaf--paper .sb__seg:first-child > .sb__face--front::after { background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
 .sb__leaf--paper .sb__seg:first-child > .sb__face--back::after  { background: linear-gradient(270deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
 
+/* a peeled corner: the folded flap (positioned by the script) */
+.sb__fold {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(-3px 3px 6px rgba(0, 0, 0, 0.35));
+}
+.sb__fold--back { transform: scaleX(-1); transform-origin: left center; }
+.sb__flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.sb__flap-shade { position: absolute; inset: 0; }
+.sb__flap--page::after {              /* shading near the spine on the folding sheet */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 6%, transparent 13%);
+}
+
 /* cover boards: stiff, a little bigger than the paper, and thick */
 .sb__leaf--board .sb__face { right: 0; }
 .sb__leaf--board > .sb__face--front { transform: translateZ(calc(var(--t, 6px) / 2)); }
