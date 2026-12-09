@@ -164,7 +164,12 @@
     leaves = [];
     for (var i = 0; i < total; i++) {
       var leaf = i === 0 ? boardLeaf(true) : i === total - 1 ? boardLeaf(false) : paperLeaf();
-      if (i === total - 1) leaf._k.style.backgroundImage = url(base + (b.back || "back.webp"));
+      // the boards use the book's own cover texture, inside and out
+      if (i === 0) leaf._k.style.backgroundImage = url(base + (b.back || "back.webp"));
+      if (i === total - 1) {
+        leaf._k.style.backgroundImage = url(base + (b.back || "back.webp"));
+        leaf._f.style.backgroundImage = url(base + (b.back || "back.webp"));
+      }
       if (leaf._segs) leaf.hidden = true;
       bookEl.appendChild(leaf);
       leaves.push(leaf);
