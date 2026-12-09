@@ -60,7 +60,7 @@
   width: 100%;
   display: grid;
   place-items: center;
-  padding: clamp(10px, 3vw, 36px) 0;
+  padding: clamp(16px, 3.5vw, 44px) 0;
   overflow: hidden;            /* the closed book slides sideways */
 }
 .sb__book {
@@ -94,7 +94,8 @@
 .sb__edge--l { left: 0; transform: translateX(-100%); }
 .sb__edge--r { left: 100%; }
 
-/* a leaf is one sheet: front on the right, back on the left once turned */
+/* a leaf is one sheet: front on the right, back on the left once turned
+   (the script sets each leaf's turn and bend) */
 .sb__leaf {
   position: absolute;
   top: 0;
@@ -103,63 +104,82 @@
   height: 100%;
   transform-origin: left center;
   transform-style: preserve-3d;
-  transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.sb__leaf.is-turned { transform: rotateY(-180deg); }
 .sb__leaf[hidden] { display: none; }
+
+/* paper pages are a chain of hinged strips so they can bend */
+.sb__seg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.sb__seg--next { left: 100%; width: 100%; }
 
 .sb__face {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: -0.6px;               /* tiny overlap hides seams between strips */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background-color: #f6f3ec;
   background-repeat: no-repeat;
-  background-size: 200% 100%;
-  overflow: hidden;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
-.sb__face--front { background-position: right center; }
-.sb__face--back  { background-position: left center; transform: rotateY(180deg); }
+.sb__face--back { transform: rotateY(180deg); }
 
-/* shading near the spine, and a shadow that sweeps across while turning */
-.sb__face::after {
+/* shading near the spine, and a shadow that sweeps across while turning.
+   The page's own outline (mask) keeps these on the paper. */
+.sb__face::after,
+.sb__inset::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.sb__face--front::after { background: linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0.06) 4%, transparent 12%); }
-.sb__face--back::after  { background: linear-gradient(270deg, rgba(0,0,0,0.28), rgba(0,0,0,0.06) 4%, transparent 12%); }
-
-.sb__face::before {
+.sb__leaf--paper .sb__face::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 1;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 70%);
+  background: rgba(30, 24, 16, 1);
   opacity: var(--shade, 0);
 }
-.sb__face--back::before { background: linear-gradient(270deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 70%); }
+.sb__leaf--paper .sb__seg:first-child > .sb__face--front::after { background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
+.sb__leaf--paper .sb__seg:first-child > .sb__face--back::after  { background: linear-gradient(270deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
 
-/* covers */
+/* cover boards: stiff, a little bigger than the paper */
+.sb__leaf--board .sb__face { right: 0; }
 .sb__face--cover {
   background-size: cover;
   background-position: center;
   background-color: #111;
-  border-radius: 0 4px 4px 0;
-  box-shadow: inset 6px 0 10px rgba(0, 0, 0, 0.5);
+  border-radius: 2px 6px 6px 2px;
+  box-shadow: inset 7px 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.06);
 }
 .sb__face--cover::after { background: linear-gradient(90deg, rgba(255,255,255,0.10), transparent 6%); }
+.sb__face--inside {
+  background: #1b1a18;
+  border-radius: 6px 2px 2px 6px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+.sb__leaf--board .sb__face--front.sb__face--inside { border-radius: 2px 6px 6px 2px; }
 .sb__face--backcover {
-  background-image: none !important;
-  border-radius: 4px 0 0 4px;
-  box-shadow: inset -6px 0 10px rgba(0, 0, 0, 0.5);
+  border-radius: 6px 2px 2px 6px;
+  box-shadow: inset -7px 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.06);
 }
-.sb__face--inside {           /* inside of each cover */
-  background-image: none !important;
-  background-color: #1c1c1c;
+.sb__inset {
+  position: absolute;
+  background-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
+.sb__face--back > .sb__inset::after  { background: linear-gradient(270deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 4%, transparent 10%); }
+.sb__face--front > .sb__inset::after { background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 4%, transparent 10%); }
 
 /* the book's shadow on the table */
 .sb__book::before {
@@ -244,5 +264,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sb__leaf, .sb__book { transition-duration: 0.01s; }
+  .sb__book { transition-duration: 0.01s; }
 }

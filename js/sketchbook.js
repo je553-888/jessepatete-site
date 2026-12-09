@@ -2,12 +2,20 @@
    Sketchbooks: a 3D book you can flip through.
    Data: data/sketchbooks.js (window.SKETCHBOOKS)
 
-   How the pages are laid out
-   - Each photo is a spread (two facing pages).
-   - The book is a stack of leaves (sheets). Leaf 0's front is the
-     cover. Every leaf's back shows the LEFT half of the next spread,
-     and the next leaf's front shows its RIGHT half.
-   - The last leaf's back is the back cover.
+   How the book is put together
+   - Each photo is a spread (two facing pages). Its left half is
+     shown on one page and its right half on the next. The photos
+     are transparent outside the paper, so pages keep the real,
+     slightly curved outline of the book.
+   - The book is a stack of leaves (sheets):
+       leaf 0      front cover board: outside = cover photo,
+                   inside = left page of spread 1
+       leaf k      a paper page: front = right half of spread k,
+                   back = left half of spread k+1
+       last leaf   back cover board: inside = right half of the
+                   last spread, outside = plain back cover
+   - Paper pages are cut into thin vertical strips that hinge on
+     each other, so a page bends like paper while it turns.
    - "at" = how many leaves are turned (0 = closed, showing the cover).
    ========================================================== */
 (function () {
@@ -20,7 +28,15 @@
   // Window/document listeners go away when nav.js swaps to another page
   var ac = window.AbortController ? new AbortController() : null;
   var opts = ac ? { signal: ac.signal } : false;
-  document.addEventListener("jp:leave", function () { if (ac) ac.abort(); closeZoom(); }, { once: true });
+  var alive = true;
+  document.addEventListener("jp:leave", function () { alive = false; if (ac) ac.abort(); closeZoom(); }, { once: true });
+
+  var STRIPS = 7;          // strips per paper page (more = smoother bend)
+  var BEND = 62;           // how far (degrees) the outer edge leads while turning
+  var OVY = 0.024;         // cover boards stick out past the paper: top/bottom (share of book height)
+  var OVX = 0.016;         //   ...and at the outer edge (share of book width)
+  var SLOW = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TURN_MS = SLOW ? 1 : 950;
 
   var shelf = root.querySelector("[data-shelf]");
   var bookEl = root.querySelector("[data-book]");
@@ -30,10 +46,13 @@
   var zoomBtn = root.querySelector("[data-zoom]");
 
   var book, base, leaves, edgeL, edgeR, at, total;
-  var moving = {};            // leaves still mid-turn stay visible
+  var anims = {};          // leaf index -> running turn
+  var angle = [];          // leaf index -> current angle (0 = right side, -180 = turned)
   var loaded = {};
+  var drag = null;
 
   function dir(b) { return "/images/sketchbooks/" + b.id + "/"; }
+  function url(src) { return 'url("' + src + '")'; }
 
   /* ---------- Shelf ---------- */
   BOOKS.forEach(function (b) {
@@ -54,14 +73,78 @@
     shelf.appendChild(btn);
   });
 
+  /* ---------- Building blocks ---------- */
+  function el(cls, parent) {
+    var d = document.createElement("div");
+    d.className = cls;
+    if (parent) parent.appendChild(d);
+    return d;
+  }
+  function place(face, pos, size) {
+    var s = face.style;
+    s.backgroundPosition = pos;
+    s.webkitMaskPosition = pos;
+    s.maskPosition = pos;
+    s.backgroundSize = size;
+    s.webkitMaskSize = size;
+    s.maskSize = size;
+  }
+
+  // A paper page: a chain of strips, each hinged on the one before
+  function paperLeaf() {
+    var leaf = el("sb__leaf sb__leaf--paper");
+    var parent = leaf, segs = [], n = STRIPS;
+    var size = (2 * n * 100) + "% 100%";
+    for (var i = 0; i < n; i++) {
+      var s = el("sb__seg" + (i ? " sb__seg--next" : ""), parent);
+      if (!i) s.style.width = (100 / n) + "%";
+      var f = el("sb__face sb__face--front", s);
+      var k = el("sb__face sb__face--back", s);
+      // which slice of the spread photo each strip shows
+      place(f, ((n + i) / (2 * n - 1) * 100) + "% 0%", size);
+      place(k, ((n - 1 - i) / (2 * n - 1) * 100) + "% 0%", size);
+      segs.push({ el: s, f: f, k: k });
+      parent = s;
+    }
+    leaf._segs = segs;
+    return leaf;
+  }
+
+  // A cover board: a little bigger than the paper, and stiff
+  function boardLeaf(front) {
+    var leaf = el("sb__leaf sb__leaf--board");
+    leaf.style.top = (-OVY * 100) + "%";
+    leaf.style.height = (100 + 2 * OVY * 100) + "%";
+    leaf.style.width = (50 + OVX * 100) + "%";
+    var f = el("sb__face sb__face--front", leaf);
+    var k = el("sb__face sb__face--back", leaf);
+    // the paper glued inside the cover sits against the spine
+    var inner = front ? k : f;
+    var inset = el("sb__inset", inner);
+    inset.style.top = (OVY / (1 + 2 * OVY) * 100) + "%";
+    inset.style.height = (1 / (1 + 2 * OVY) * 100) + "%";
+    inset.style.width = (50 / (50 + OVX * 100) * 100) + "%";
+    inset.style[front ? "right" : "left"] = "0";
+    place(inset, (front ? "0%" : "100%") + " 0%", "200% 100%");
+    inner.classList.add("sb__face--inside");
+    (front ? f : k).classList.add(front ? "sb__face--cover" : "sb__face--backcover");
+    leaf._inset = inset;
+    leaf._f = f;
+    leaf._k = k;
+    return leaf;
+  }
+
   /* ---------- Build a book ---------- */
   function open(b) {
+    Object.keys(anims).forEach(function (i) { anims[i].dead = true; });
+    anims = {};
+    drag = null;
     book = b;
     base = dir(b);
     total = b.spreads.length + 1;          // number of leaves
     at = 0;
-    moving = {};
     loaded = {};
+    angle = [];
     shelf.querySelectorAll(".sb__pick").forEach(function (p) {
       p.setAttribute("aria-pressed", p.getAttribute("data-id") === b.id ? "true" : "false");
     });
@@ -69,74 +152,112 @@
     bookEl.innerHTML = "";
     bookEl.style.setProperty("--ratio", b.ratio);
     bookEl.setAttribute("aria-label", b.title);
-
-    edgeL = document.createElement("div");
-    edgeL.className = "sb__edge sb__edge--l";
-    edgeR = document.createElement("div");
-    edgeR.className = "sb__edge sb__edge--r";
-    bookEl.appendChild(edgeL);
-    bookEl.appendChild(edgeR);
+    edgeL = el("sb__edge sb__edge--l", bookEl);
+    edgeR = el("sb__edge sb__edge--r", bookEl);
 
     leaves = [];
     for (var i = 0; i < total; i++) {
-      var leaf = document.createElement("div");
-      leaf.className = "sb__leaf";
-      leaf.hidden = true;
-      var f = document.createElement("div");
-      var k = document.createElement("div");
-      f.className = "sb__face sb__face--front" + (i === 0 ? " sb__face--cover" : "");
-      k.className = "sb__face sb__face--back" + (i === total - 1 ? " sb__face--backcover" : "");
-      if (i === total - 1) k.style.backgroundColor = b.back || "#151515";
-      leaf.appendChild(f);
-      leaf.appendChild(k);
-      leaf.addEventListener("transitionend", done(i));
+      var leaf = i === 0 ? boardLeaf(true) : i === total - 1 ? boardLeaf(false) : paperLeaf();
+      if (i === total - 1) leaf._k.style.backgroundColor = b.back || "#151515";
+      if (leaf._segs) leaf.hidden = true;
       bookEl.appendChild(leaf);
       leaves.push(leaf);
+      angle.push(0);
+      pose(i, 0, 0);
     }
     render();
   }
 
-  function done(i) {
-    return function (e) {
-      if (e.propertyName !== "transform") return;
-      delete moving[i];
-      leaves[i].style.zIndex = "";
-      show();
-    };
-  }
-
-  // Which image goes on a face
+  // Which image goes on which side of a leaf
   function frontImage(i) { return i === 0 ? base + book.cover : base + book.spreads[i - 1].src; }
   function backImage(i) { return i === total - 1 ? null : base + book.spreads[i].src; }
 
+  function paint(face, src) {
+    face.style.backgroundImage = url(src);
+    face.style.webkitMaskImage = url(src);
+    face.style.maskImage = url(src);
+  }
   function load(i) {
     if (i < 0 || i >= total || loaded[i]) return;
     loaded[i] = true;
-    var faces = leaves[i].children;
-    faces[0].style.backgroundImage = "url(" + frontImage(i) + ")";
-    var b = backImage(i);
-    if (b) faces[1].style.backgroundImage = "url(" + b + ")";
+    var l = leaves[i];
+    if (i === 0) {
+      l._f.style.backgroundImage = url(frontImage(0));
+      paint(l._inset, backImage(0));
+    } else if (i === total - 1) {
+      paint(l._inset, frontImage(i));
+    } else {
+      var fr = frontImage(i), bk = backImage(i);
+      l._segs.forEach(function (s) { paint(s.f, fr); paint(s.k, bk); });
+    }
+  }
+
+  /* ---------- Posing a leaf: turn angle + paper bend ---------- */
+  // a: -180..0, dirn: +1 turning forward (to the left), -1 back
+  function pose(i, a, dirn) {
+    angle[i] = a;
+    var l = leaves[i];
+    l.style.transform = "rotateY(" + a.toFixed(2) + "deg)";
+    if (!l._segs) return;
+    var q = Math.min(1, Math.max(0, -a / 180));
+    var lift = Math.sin(q * Math.PI);
+    var bend = -dirn * BEND * lift;                 // outer edge leads the turn
+    var abs = a;
+    var n = STRIPS;
+    l._segs.forEach(function (s, k) {
+      var d = k === 0 ? 0 : (bend / (n - 1)) * (0.55 + 0.9 * (k - 1) / Math.max(1, n - 2));
+      s.el.style.transform = k === 0 ? "" : "rotateY(" + d.toFixed(2) + "deg)";
+      abs += d;
+      // light falls off as a strip turns away from the viewer
+      var v = (Math.abs(Math.sin(abs * Math.PI / 180)) * 0.45).toFixed(3);
+      s.f.style.setProperty("--shade", v);
+      s.k.style.setProperty("--shade", v);
+    });
+  }
+
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  function animate(i, to, dirn, ms) {
+    if (anims[i]) anims[i].dead = true;
+    var from = angle[i];
+    var job = { dead: false };
+    anims[i] = job;
+    var dur = Math.max(1, ms * Math.max(0.35, Math.abs(to - from) / 180));
+    var t0 = performance.now();
+    leaves[i].hidden = false;
+    leaves[i].style.zIndex = total * 3;
+    function frame(now) {
+      if (job.dead || !alive) return;
+      var t = Math.min(1, (now - t0) / dur);
+      pose(i, from + (to - from) * ease(t), dirn);
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      if (anims[i] === job) delete anims[i];
+      leaves[i].style.zIndex = "";
+      show();
+    }
+    requestAnimationFrame(frame);
   }
 
   /* ---------- Draw the current state ---------- */
+  function busy(i) { return !!anims[i] || (drag && drag.moved && drag.i === i); }
   function show() {
     for (var i = 0; i < total; i++) {
-      var near = i >= at - 2 && i <= at + 1;
-      leaves[i].hidden = !(near || moving[i]);
-      if (!moving[i]) leaves[i].style.zIndex = i < at ? i + 1 : total * 2 - i;
+      var l = leaves[i];
+      if (l._segs) l.hidden = !((i >= at - 2 && i <= at + 1) || busy(i));
+      if (!busy(i)) l.style.zIndex = i < at ? i + 1 : total * 2 - i;
     }
     for (var j = at - 3; j <= at + 3; j++) load(j);
+    load(0);
+    load(total - 1);
   }
 
   function render() {
-    for (var i = 0; i < total; i++) leaves[i].classList.toggle("is-turned", i < at);
     show();
     bookEl.classList.toggle("is-closed-front", at === 0);
     bookEl.classList.toggle("is-closed-back", at === total);
 
     // paper stacks get thinner/thicker as you read
     var max = Math.min(14, Math.round(bookEl.offsetWidth / 80));
-    var inside = Math.max(0, total - 1);
     var left = at <= 0 || at >= total ? 0 : (at / total) * max + 1;
     var right = at <= 0 || at >= total ? 0 : ((total - at) / total) * max + 1;
     edgeL.style.setProperty("--thick", left.toFixed(1));
@@ -144,7 +265,7 @@
 
     if (at === 0) countEl.textContent = "cover";
     else if (at === total) countEl.textContent = "back cover";
-    else countEl.textContent = "spread " + at + " / " + inside;
+    else countEl.textContent = "spread " + at + " / " + (total - 1);
     prevBtn.disabled = at === 0;
     nextBtn.disabled = at === total;
     zoomBtn.disabled = at === total;
@@ -154,13 +275,10 @@
   function turnTo(n) {
     n = Math.max(0, Math.min(total, n));
     if (n === at) return;
-    var step = n > at ? 1 : -1;
-    var i = step > 0 ? at : at - 1;              // the leaf that moves
-    moving[i] = true;
-    leaves[i].hidden = false;
-    leaves[i].style.zIndex = total * 3;
+    var fwd = n > at;
+    var i = fwd ? at : at - 1;              // the leaf that moves
     at = n;
-    if (window.JPSound && window.JPSound.flip) window.JPSound.flip();
+    animate(i, fwd ? -180 : 0, fwd ? 1 : -1, TURN_MS);
     render();
     if (at === total) document.dispatchEvent(new CustomEvent("jp:sketchbook-end"));
   }
@@ -177,7 +295,6 @@
   }, opts);
 
   /* ---------- Dragging a page (mouse, pen or finger) ---------- */
-  var drag = null;
   bookEl.addEventListener("pointerdown", function (e) {
     if (e.button !== undefined && e.button !== 0) return;
     var r = bookEl.getBoundingClientRect();
@@ -185,8 +302,7 @@
     var fwd = e.clientX >= spine;
     if (fwd && at >= total) return;
     if (!fwd && at <= 0) return;
-    var i = fwd ? at : at - 1;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: i, w: r.width, moved: false, angle: fwd ? 0 : -180 };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, fwd: fwd, i: fwd ? at : at - 1, w: r.width, moved: false, angle: fwd ? 0 : -180 };
   });
   bookEl.addEventListener("pointermove", function (e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -197,23 +313,17 @@
       drag.moved = true;
       try { bookEl.setPointerCapture(e.pointerId); } catch (err) {}
       bookEl.classList.add("is-dragging");
+      if (anims[drag.i]) { anims[drag.i].dead = true; delete anims[drag.i]; }
+      drag.angle = angle[drag.i];
       var l = leaves[drag.i];
       l.hidden = false;
-      l.style.transition = "none";
       l.style.zIndex = total * 3;
-      moving[drag.i] = true;
       show();
     }
     var p = Math.max(0, Math.min(1, (drag.fwd ? -dx : dx) / (drag.w * 0.75)));
     drag.angle = drag.fwd ? -180 * p : -180 * (1 - p);
-    setAngle(leaves[drag.i], drag.angle);
+    pose(drag.i, drag.angle, drag.fwd ? 1 : -1);
   });
-  function setAngle(leaf, a) {
-    leaf.style.transform = "rotateY(" + a + "deg)";
-    var shade = Math.sin((-a / 180) * Math.PI) * 0.9;
-    leaf.children[0].style.setProperty("--shade", shade.toFixed(2));
-    leaf.children[1].style.setProperty("--shade", shade.toFixed(2));
-  }
   function release(e) {
     if (!drag || e.pointerId !== drag.id) return;
     var d = drag;
@@ -223,15 +333,10 @@
       if (e.type === "pointerup") (d.fwd ? next : prev)();
       return;
     }
-    var l = leaves[d.i];
-    l.style.transition = "";
-    l.style.transform = "";
-    l.children[0].style.removeProperty("--shade");
-    l.children[1].style.removeProperty("--shade");
-    var turned = d.angle < -90 || (d.fwd ? d.angle < -40 : d.angle < -140);
+    var turned = d.fwd ? d.angle < -50 : d.angle < -130;
     if (d.fwd && turned) turnTo(at + 1);
     else if (!d.fwd && !turned) turnTo(at - 1);
-    else render();
+    else { animate(d.i, d.fwd ? 0 : -180, d.fwd ? -1 : 1, TURN_MS * 0.7); render(); }
   }
   bookEl.addEventListener("pointerup", release);
   bookEl.addEventListener("pointercancel", release);
