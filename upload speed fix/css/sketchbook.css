@@ -1,0 +1,386 @@
+/* ==========================================================
+   Sketchbooks: a 3D book you can flip through (js/sketchbook.js)
+   ========================================================== */
+.page--sketchbook { --page-tint: #efe6d6; }   /* kraft paper */
+
+.sb {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  align-content: start;
+}
+
+/* ---------- Shelf: pick a book ---------- */
+.sb__shelf {
+  display: flex;
+  gap: clamp(14px, 2vw, 24px);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.sb__pick {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.sb__pick img {
+  display: block;
+  width: 42px;
+  height: 56px;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+.sb__pick span {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+  text-transform: uppercase;
+  text-align: left;
+}
+.sb__pick small {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: none;
+}
+.sb__pick:hover,
+.sb__pick:focus-visible,
+.sb__pick[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* ---------- The book ---------- */
+.sb__stage {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3.5vw, 44px) 0;
+  overflow: hidden;            /* the closed book slides sideways */
+}
+.sb__book {
+  --ratio: 1.5;                /* spread width / height, set by the script */
+  position: relative;
+  width: min(100%, 1240px, calc((100vh - 290px) * var(--ratio)));
+  width: min(100%, 1240px, calc((100svh - 290px) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  perspective: 2600px;
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+  touch-action: pan-y;         /* sideways drags turn pages; up/down still scrolls */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.sb__book.is-dragging { cursor: grabbing; }
+.sb__book.is-closed-front { transform: translateX(-25%); }
+.sb__book.is-closed-back  { transform: translateX(25%); }
+
+/* page edges: the stacks of paper under the open pages */
+.sb__edge {
+  position: absolute;
+  top: 0.6%;
+  bottom: 0.6%;
+  width: calc(var(--thick, 0) * 1px);
+  background: repeating-linear-gradient(90deg, #f7f3ea 0 1px, #cfc7b6 1px 2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: width 0.4s;
+  pointer-events: none;
+}
+.sb__edge--l { left: 0; transform: translateX(-100%); }
+.sb__edge--r { left: 100%; }
+
+/* a leaf is one sheet: front on the right, back on the left once turned
+   (the script sets each leaf's turn and bend) */
+.sb__leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.sb__leaf[hidden] { display: none; }
+/* a moving page is drawn as bending strips; at rest, as one flat picture per side */
+.sb__leaf.is-bending > .sb__flat { display: none; }
+
+/* paper pages are a chain of hinged strips so they can bend */
+.sb__seg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.sb__seg--next { left: 100%; width: 100%; }
+
+.sb__face {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: -0.6px;               /* tiny overlap hides seams between strips */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-repeat: no-repeat;
+}
+.sb__face--back { transform: rotateY(180deg); }
+
+
+/* a peeled corner: the folded flap (positioned by the script) */
+.sb__fold {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(-3px 3px 6px rgba(0, 0, 0, 0.35));
+}
+.sb__fold--back { transform: scaleX(-1); transform-origin: left center; }
+.sb__flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.sb__flap-shade { position: absolute; inset: 0; }
+
+/* cover boards: stiff, a little bigger than the paper, and thick */
+.sb__leaf--board .sb__face { right: 0; }
+.sb__leaf--board > .sb__face--front { transform: translateZ(calc(var(--t, 6px) / 2)); }
+.sb__leaf--board > .sb__face--back  { transform: rotateY(180deg) translateZ(calc(var(--t, 6px) / 2)); }
+.sb__thick {
+  position: absolute;
+  background: linear-gradient(90deg, #0d0d0d, #2a2826 45%, #0d0d0d);
+}
+.sb__thick--side {
+  top: 0;
+  bottom: 0;
+  left: calc(100% - var(--t, 6px) / 2);
+  width: var(--t, 6px);
+  transform: rotateY(90deg);
+  border-radius: 3px;
+}
+.sb__thick--top,
+.sb__thick--bottom {
+  left: 0;
+  right: 0;
+  height: var(--t, 6px);
+  background: linear-gradient(180deg, #0d0d0d, #2a2826 45%, #0d0d0d);
+}
+.sb__thick--top    { top: calc(var(--t, 6px) / -2); transform: rotateX(90deg); }
+.sb__thick--bottom { bottom: calc(var(--t, 6px) / -2); transform: rotateX(90deg); }
+.sb__face--cover {
+  background-size: cover;
+  background-position: center;
+  background-color: #111;
+  border-radius: 2px 6px 6px 2px;
+  box-shadow: inset 7px 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+.sb__face--cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0.10), transparent 6%); }
+.sb__face--inside {
+  background-color: #1b1a18;
+  background-size: cover;
+  background-position: center;
+  border-radius: 6px 2px 2px 6px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+.sb__leaf--board .sb__face--front.sb__face--inside { border-radius: 2px 6px 6px 2px; }
+.sb__face--backcover {
+  background-size: cover;
+  background-position: center;
+  background-color: #151515;
+  border-radius: 6px 2px 2px 6px;
+  box-shadow: inset -7px 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+.sb__inset {
+  position: absolute;
+  background-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* the book's shadow on the table */
+.sb__book::before {
+  content: "";
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: -3%;
+  height: 10%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.35), transparent);
+  filter: blur(6px);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ---------- Controls ---------- */
+.sb__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sb__btn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  cursor: pointer;
+}
+.sb__btn--zoom { font-size: 13px; }
+.sb__btn:hover:not(:disabled),
+.sb__btn:focus-visible { background: var(--ink); color: var(--paper); }
+.sb__btn:disabled { opacity: 0.35; cursor: default; }
+.sb__count {
+  min-width: 15ch;
+  text-align: center;
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+}
+.sb__hint { opacity: 0.7; text-align: center; }
+
+/* ---------- Zoomed spread ---------- */
+.sb-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 18, 14, 0.88);
+  cursor: zoom-out;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.sb-zoom.is-in { opacity: 1; }
+.sb-zoom img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 64px);
+  max-height: calc(100svh - 64px);
+  object-fit: contain;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.sb-zoom p {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: #fff;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .sb__pick span { font-size: 20px; }
+  .sb__book { width: min(100%, calc(62svh * var(--ratio))); }
+  .sb__count { min-width: 12ch; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb__book { transition-duration: 0.01s; }
+}
+
+/* ==========================================================
+   Spiral pad (Volume 03): landscape pages flip up over the wire
+   ========================================================== */
+.sb__book--pad {
+  width: min(100%, 1100px, calc((100vh - 300px) / 1.36 * var(--ratio)));
+  width: min(100%, 1100px, calc((100svh - 300px) / 1.36 * var(--ratio)));
+  perspective: 2200px;
+  touch-action: pan-x;
+}
+.sb__leaf--pad {
+  left: 0;
+  width: 100%;
+  transform-origin: center top;
+}
+.sb__seg--pad {
+  width: 100%;
+  transform-origin: center top;
+}
+.sb__seg--pad.sb__seg--next { left: 0; top: 100%; width: 100%; height: 100%; }
+.sb__leaf--pad .sb__face { right: 0; bottom: -0.6px; }
+.sb__leaf--pad .sb__face--back { transform: rotateX(180deg); }
+.sb__face--paperback { background-color: #f3f0e8; }
+.sb__thru {
+  position: absolute;
+  inset: 0;
+  transform: scaleY(-1);
+  opacity: 0.1;
+  background-repeat: no-repeat;
+}
+/* a page flipped over the spiral fades out above it */
+.sb__face--paperback.sb__fade {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, rgba(243,240,232,0) 67%, #f3f0e8 96%);
+}
+.sb__fade > .sb__thru,
+.sb__leaf--padcover .sb__face--inside {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 67%, #000 96%);
+  mask-image: linear-gradient(to bottom, transparent 67%, #000 96%);
+}
+.sb__leaf--padcover .sb__face--cover { border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+.sb__leaf--padcover .sb__face--inside { border-radius: 3px; }
+.sb__backing {
+  position: absolute;
+  top: 0;
+  left: -0.8%;
+  right: -0.8%;
+  bottom: -2.2%;
+  background-color: #1a1a1a;
+  background-size: cover;
+  background-position: center;
+  border-radius: 3px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+.sb__spiral {
+  position: absolute;
+  left: 1.5%;
+  right: 1.5%;
+  top: -3.2%;
+  height: 6.4%;
+  z-index: 999;
+  pointer-events: none;
+}
+.sb__ring {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: clamp(5px, 0.75%, 10px);
+  transform: translateX(-50%);
+  border-radius: 45% / 25%;
+  border: 2px solid #6f6f6f;
+  border-left-color: #c9c9c9;
+  border-right-color: #3c3c3c;
+  background: linear-gradient(90deg, rgba(255,255,255,0.35), rgba(0,0,0,0.15));
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.35);
+}
+.sb__ring::after {                     /* the punched hole the wire goes through */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 150%;
+  height: 22%;
+  transform: translateX(-50%);
+  background: #1f1f1f;
+  border-radius: 1px;
+  z-index: -1;
+}
