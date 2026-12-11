@@ -106,6 +106,8 @@
   transform-style: preserve-3d;
 }
 .sb__leaf[hidden] { display: none; }
+/* a moving page is drawn as bending strips; at rest, as one flat picture per side */
+.sb__leaf.is-bending > .sb__flat { display: none; }
 
 /* paper pages are a chain of hinged strips so they can bend */
 .sb__seg {
@@ -127,30 +129,9 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background-repeat: no-repeat;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
 }
 .sb__face--back { transform: rotateY(180deg); }
 
-/* shading near the spine, and a shadow that sweeps across while turning.
-   The page's own outline (mask) keeps these on the paper. */
-.sb__face::after,
-.sb__inset::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.sb__leaf--paper .sb__face::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: rgba(30, 24, 16, 1);
-  opacity: var(--shade, 0);
-}
-.sb__leaf--paper .sb__seg:first-child > .sb__face--front::after { background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
-.sb__leaf--paper .sb__seg:first-child > .sb__face--back::after  { background: linear-gradient(270deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 45%, transparent 90%); }
 
 /* a peeled corner: the folded flap (positioned by the script) */
 .sb__fold {
@@ -174,12 +155,6 @@
   mask-repeat: no-repeat;
 }
 .sb__flap-shade { position: absolute; inset: 0; }
-.sb__flap--page::after {              /* shading near the spine on the folding sheet */
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 6%, transparent 13%);
-}
 
 /* cover boards: stiff, a little bigger than the paper, and thick */
 .sb__leaf--board .sb__face { right: 0; }
@@ -213,7 +188,7 @@
   border-radius: 2px 6px 6px 2px;
   box-shadow: inset 7px 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.06);
 }
-.sb__face--cover::after { background: linear-gradient(90deg, rgba(255,255,255,0.10), transparent 6%); }
+.sb__face--cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0.10), transparent 6%); }
 .sb__face--inside {
   background-color: #1b1a18;
   background-size: cover;
@@ -235,8 +210,6 @@
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-.sb__face--back > .sb__inset::after  { background: linear-gradient(270deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 4%, transparent 10%); }
-.sb__face--front > .sb__inset::after { background: linear-gradient(90deg, rgba(0,0,0,0.30), rgba(0,0,0,0.05) 4%, transparent 10%); }
 
 /* the book's shadow on the table */
 .sb__book::before {
@@ -327,10 +300,6 @@
 /* ==========================================================
    Spiral pad (Volume 03): landscape pages flip up over the wire
    ========================================================== */
-.sb--pad .sb__stage {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
-}
 .sb__book--pad {
   width: min(100%, 1100px, calc((100vh - 300px) / 1.36 * var(--ratio)));
   width: min(100%, 1100px, calc((100svh - 300px) / 1.36 * var(--ratio)));
@@ -354,15 +323,21 @@
   position: absolute;
   inset: 0;
   transform: scaleY(-1);
-  opacity: 0.13;
+  opacity: 0.1;
   background-repeat: no-repeat;
-  filter: grayscale(0.4) blur(0.6px);
+}
+/* a page flipped over the spiral fades out above it */
+.sb__face--paperback.sb__fade {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, rgba(243,240,232,0) 67%, #f3f0e8 96%);
+}
+.sb__fade > .sb__thru,
+.sb__leaf--padcover .sb__face--inside {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 67%, #000 96%);
+  mask-image: linear-gradient(to bottom, transparent 67%, #000 96%);
 }
 .sb__leaf--padcover .sb__face--cover { border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
 .sb__leaf--padcover .sb__face--inside { border-radius: 3px; }
-.sb__leaf--pad .sb__seg:first-child > .sb__face--front::after {
-  background: linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.04) 40%, transparent 90%);
-}
 .sb__backing {
   position: absolute;
   top: 0;
